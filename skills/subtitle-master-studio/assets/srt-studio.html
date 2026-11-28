@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>字幕精修工坊 · 去水词 / 断句 / 多格式导出</title>
+<style>
+:root{
+  --bg:#101216;--panel:#171a1f;--card:#1e2229;--line:#2c323b;
+  --text:#e9ebef;--muted:#98a1ae;--accent:#e6b455;--blue:#4fa3e3;
+  --danger:#e2605f;--ok:#5ac47f;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.55;
+}
+button,select,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+.app{display:flex;min-height:100vh}
+.panel{
+  width:348px;flex:0 0 348px;background:var(--panel);border-right:1px solid var(--line);
+  padding:18px;overflow-y:auto;max-height:100vh;position:sticky;top:0;
+}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.dot{
+  width:24px;height:24px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#3a3f47 0 22%,#15171b 23% 100%);
+  box-shadow:0 0 0 1px #3d444e;
+}
+h1{font-size:16px;margin:0;font-weight:650}
+.sub{color:var(--muted);font-size:12px;margin:0 0 16px}
+.group{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 13px;margin-bottom:12px}
+.group h2{font-size:12px;margin:0 0 10px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.row:last-child{margin-bottom:0}
+.row label{flex:0 0 82px;color:var(--muted);font-size:12.5px}
+.row input,.row select{
+  flex:1;background:#12151a;border:1px solid var(--line);border-radius:7px;padding:6px 8px;outline:none;
+}
+.row input:focus,.row select:focus{border-color:var(--blue)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:#252a33;border:1px solid var(--line);border-radius:8px;
+  padding:8px 12px;cursor:pointer;font-weight:500;transition:.15s;
+}
+.btn:hover{background:#2e343e;border-color:#424a57}
+.btn.primary{background:linear-gradient(180deg,#f0c169,#dfa93f);color:#221a06;border-color:#c9962f;font-weight:650}
+.btn.block{width:100%}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.drop{
+  border:1px dashed var(--line);border-radius:9px;padding:12px;text-align:center;
+  background:#14171c;color:var(--muted);font-size:12.5px;cursor:pointer;
+}
+.drop.over{border-color:var(--accent);color:var(--text)}
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;padding:18px 22px}
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{
+  padding:4px 10px;border-radius:999px;font-size:12px;background:#1b2028;border:1px solid var(--line);color:var(--muted)
+}
+.pill b{color:var(--text)}
+.pill.warn b{color:var(--accent)}
+.table-wrap{
+  flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto;
+}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;border-bottom:1px solid #242932;text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:#171a1f;font-size:12px;color:var(--muted);z-index:2}
+td.idx{width:46px;color:var(--muted);font-variant-numeric:tabular-nums}
+td.ts{width:190px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#8ab8e6;white-space:nowrap}
+td.old{width:34%;color:#8e97a4;font-size:13px}
+td.cur textarea{
+  width:100%;min-height:36px;background:#12151a;border:1px solid transparent;border-radius:6px;
+  padding:5px 8px;resize:vertical;line-height:1.45;
+}
+td.cur textarea:focus{border-color:var(--blue);outline:none}
+tr.changed td.idx{color:var(--accent);font-weight:700}
+.empty{padding:64px 20px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <div class="brand"><div class="dot"></div><h1>字幕精修工坊</h1></div>
+    <p class="sub">离线去水词 · 断句重排 · 剪映/ASS/B站章节导出</p>
+
+    <div class="group">
+      <h2>1. 导入字幕 (.srt / .vtt)</h2>
+      <div id="dropZone" class="drop">点击选择或拖入 .srt / .vtt 文件</div>
+      <input id="fileInput" type="file" accept=".srt,.vtt,.txt" hidden />
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button id="loadDemo" class="btn block" style="font-size:12px">载入示例字幕</button>
+        <button id="resetBtn" class="btn block" style="font-size:12px">还原原文</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>2. 口播清洗与批量替换</h2>
+      <div class="row"><label>查找词</label><input id="findStr" placeholder="例如：剪映专业板" /></div>
+      <div class="row"><label>替换为</label><input id="repStr" placeholder="例如：剪映专业版" /></div>
+      <div class="btn-grid" style="margin-top:8px">
+        <button id="cleanBtn" class="btn primary">一键去水词</button>
+        <button id="replaceBtn" class="btn">执行替换</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>3. 断句与时间轴校准</h2>
+      <div class="row"><label>单屏上限字数</label><input id="maxChars" type="number" value="16" min="6" max="40" /></div>
+      <div class="row"><label>平移 (毫秒)</label><input id="offsetMs" type="number" value="0" step="100" /></div>
+      <div class="row"><label>倍速因子</label><input id="speedVal" type="number" value="1.0" step="0.05" min="0.2" max="4" /></div>
+      <div class="btn-grid" style="margin-top:8px">
+        <button id="reflowBtn" class="btn">智能断行重排</button>
+        <button id="shiftBtn" class="btn">应用时间校准</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>4. 导出成品</h2>
+      <div class="row">
+        <label>导出格式</label>
+        <select id="exportFmt">
+          <option value="srt">剪映标准 .srt (UTF-8 BOM)</option>
+          <option value="ass">爆款黄字 .ass 特效字幕</option>
+          <option value="vtt">网页通用 .vtt</option>
+          <option value="lrc">歌词格式 .lrc</option>
+          <option value="chapters">B站章节目录 .txt</option>
+          <option value="txt">口播纯文稿 .txt</option>
+        </select>
+      </div>
+      <button id="exportBtn" class="btn primary block" style="margin-top:6px">导出下载成品</button>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="topbar">
+      <div class="pills">
+        <span class="pill">字幕条数：<b id="statCount">0</b></span>
+        <span class="pill">总时长：<b id="statDur">0s</b></span>
+        <span class="pill">已精修：<b id="statChanged">0</b></span>
+        <span class="pill warn">超长行：<b id="statLong">0</b></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>时间轴</th><th>原文对照</th><th>精修结果（点击可直接编辑）</th></tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="4" class="empty">请从左侧导入 .srt / .vtt 字幕文件，或点击「载入示例字幕」立即体验。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script>
+let origCues = [];
+let cues = [];
+let baseName = "subtitle";
+
+const FILLERS = [
+  /(?:^|[，。！？、\s])(?:呃+|啊+|嗯+|哦+|哎呀+|唉+|那个+|这个+|就是说|怎么说呢|然后呢|其实吧|对吧|对不对|是不是|也就是说)(?=[，。！？、\s]|$)/g,
+  /^(?:呃|啊|嗯|哦|那个|就是|然后)[，,、\s]+/g,
+  /[，,、\s]+(?:对吧|是不是|啊|呢|吧)$/g
+];
+
+const parseTs = (h,m,s,ms) => ((+h*3600)+(+m*60)+(+s))*1000 + +(ms.padEnd(3,"0").slice(0,3));
+const fmtSrt = (ms) => {
+  ms = Math.max(0, Math.round(ms));
+  const h = Math.floor(ms/3600000); ms%=3600000;
+  const m = Math.floor(ms/60000); ms%=60000;
+  const s = Math.floor(ms/1000); const r = ms%1000;
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")},${String(r).padStart(3,"0")}`;
+};
+const fmtAss = (ms) => {
+  ms = Math.max(0, Math.round(ms));
+  const h = Math.floor(ms/3600000); ms%=3600000;
+  const m = Math.floor(ms/60000); ms%=60000;
+  const s = Math.floor(ms/1000); const cs = Math.floor((ms%1000)/10);
+  return `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}.${String(cs).padStart(2,"0")}`;
+};
+const fmtChap = (ms) => {
+  const sec = Math.max(0, Math.round(ms/1000));
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  return h>0 ? `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}` : `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+};
+
+function parseSub(raw){
+  const norm = raw.replace(/^\uFEFF/,"").replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+  const blocks = norm.trim().split(/\n{2,}/);
+  const res = [];
+  const re = /(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})/;
+  for(const b of blocks){
+    const lines = b.split("\n").map(s=>s.trim()).filter(Boolean);
+    if(!lines.length || /^WEBVTT/i.test(lines[0])) continue;
+    let idx = -1, m = null;
+    for(let i=0;i<Math.min(3,lines.length);i++){ m = lines[i].match(re); if(m){ idx=i; break; } }
+    if(!m) continue;
+    const s = parseTs(m[1],m[2],m[3],m[4]), e = Math.max(s+250, parseTs(m[5],m[6],m[7],m[8]));
+    const text = lines.slice(idx+1).join(" ").replace(/<[^>]+>/g,"").trim();
+    res.push({s,e,text,orig:text});
+  }
+  return res;
+}
+
+function normalize(list){
+  const sorted = [...list].sort((a,b)=>a.s-b.s);
+  let prev = 0;
+  return sorted.map(c=>{
+    const s = Math.max(c.s, prev), e = Math.max(c.e, s+200);
+    prev = e;
+    return {...c, s, e};
+  });
+}
+
+function render(){
+  const maxC = Number(document.getElementById("maxChars").value) || 16;
+  const tb = document.getElementById("tbody");
+  if(!cues.length){
+    tb.innerHTML = '<tr><td colspan="4" class="empty">暂无字幕内容</td></tr>';
+    return;
+  }
+  let changed=0, long=0;
+  tb.innerHTML = cues.map((c,i)=>{
+    if(c.text !== c.orig) changed++;
+    if(c.text.length > maxC) long++;
+    return `<tr class="${c.text!==c.orig?'changed':''}">
+      <td class="idx">${i+1}</td>
+      <td class="ts">${fmtSrt(c.s)}<br>→ ${fmtSrt(c.e)}</td>
+      <td class="old">${escapeHtml(c.orig)}</td>
+      <td class="cur"><textarea data-i="${i}">${escapeHtml(c.text)}</textarea></td>
+    </tr>`;
+  }).join("");
+  tb.querySelectorAll("textarea").forEach(el=>{
+    el.addEventListener("input", e=>{ cues[+e.target.dataset.i].text = e.target.value; updateStats(); });
+  });
+  updateStats(changed, long);
+}
+
+function updateStats(){
+  const maxC = Number(document.getElementById("maxChars").value) || 16;
+  document.getElementById("statCount").textContent = cues.length;
+  const dur = cues.length ? ((cues[cues.length-1].e - cues[0].s)/1000).toFixed(1) : 0;
+  document.getElementById("statDur").textContent = dur + "s";
+  document.getElementById("statChanged").textContent = cues.filter(c=>c.text!==c.orig).length;
+  document.getElementById("statLong").textContent = cues.filter(c=>c.text.length>maxC).length;
+}
+
+const escapeHtml = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+function loadRaw(raw, name){
+  origCues = normalize(parseSub(raw));
+  cues = origCues.map(c=>({...c}));
+  baseName = (name||"subtitle").replace(/\.[^.]+$/,"");
+  render();
+}
+
+const dz = document.getElementById("dropZone"), fi = document.getElementById("fileInput");
+dz.onclick = ()=>fi.click();
+dz.ondragover = e=>{ e.preventDefault(); dz.classList.add("over"); };
+dz.ondragleave = ()=>dz.classList.remove("over");
+dz.ondrop = e=>{
+  e.preventDefault(); dz.classList.remove("over");
+  const f = e.dataTransfer.files[0]; if(f) f.text().then(t=>loadRaw(t, f.name));
+};
+fi.onchange = ()=>{ const f = fi.files[0]; if(f) f.text().then(t=>loadRaw(t, f.name)); };
+
+document.getElementById("loadDemo").onclick = ()=>loadRaw(
+`1
+00:00:01,000 --> 00:00:05,200
+呃那个今天我们主要来聊一下短视频封面怎么排版才能让点击率翻倍
+
+2
+00:00:05,500 --> 00:00:07,200
+嗯，对吧
+
+3
+00:00:07,500 --> 00:00:11,800
+就是说第一点非常关键，千万不要把标题放在抖音的点赞栏遮挡区`, "demo_口播"
+);
+
+document.getElementById("resetBtn").onclick = ()=>{ cues = origCues.map(c=>({...c})); render(); };
+
+document.getElementById("cleanBtn").onclick = ()=>{
+  cues = cues.map(c=>{
+    let t = c.text;
+    for(const re of FILLERS) t = t.replace(re, "");
+    t = t.replace(/([\u4e00-\u9fff]{1,2})\1{1,2}(?=[，。！？\s\u4e00-\u9fff]|$)/g,"$1")
+         .replace(/[，,、]{2,}/g,"，").replace(/^[，,、。；;\s]+/,"").replace(/[，,、\s]+$/,"").trim();
+    return {...c, text:t};
+  }).filter(c=>c.text.length>0);
+  render();
+};
+
+document.getElementById("replaceBtn").onclick = ()=>{
+  const f = document.getElementById("findStr").value;
+  const r = document.getElementById("repStr").value;
+  if(!f) return;
+  cues = cues.map(c=>({...c, text:c.text.split(f).join(r)}));
+  render();
+};
+
+document.getElementById("reflowBtn").onclick = ()=>{
+  const maxC = Math.max(6, Number(document.getElementById("maxChars").value)||16);
+  const out = [];
+  for(const c of cues){
+    if(c.text.length <= maxC){ out.push(c); continue; }
+    const segs = [];
+    for(let i=0;i<c.text.length;i+=maxC) segs.push(c.text.slice(i,i+maxC));
+    const dur = Math.max(200*segs.length, c.e-c.s);
+    let cur = c.s;
+    segs.forEach((s,idx)=>{
+      const nxt = idx===segs.length-1 ? Math.max(c.e,cur+200) : cur + Math.round(dur/segs.length);
+      out.push({s:cur,e:nxt,text:s,orig:c.orig});
+      cur = nxt;
+    });
+  }
+  cues = normalize(out);
+  render();
+};
+
+document.getElementById("shiftBtn").onclick = ()=>{
+  const off = Number(document.getElementById("offsetMs").value)||0;
+  const spd = Math.max(0.2, Number(document.getElementById("speedVal").value)||1);
+  cues = normalize(cues.map(c=>({...c, s:Math.max(0,Math.round(c.s/spd)+off), e:Math.max(200,Math.round(c.e/spd)+off)})));
+  render();
+};
+
+document.getElementById("exportBtn").onclick = ()=>{
+  if(!cues.length) return alert("请先导入字幕！");
+  const fmt = document.getElementById("exportFmt").value;
+  const list = normalize(cues);
+  let text="", ext=fmt;
+  if(fmt==="srt"){
+    text = "\uFEFF" + list.map((c,i)=>`${i+1}\r\n${fmtSrt(c.s)} --> ${fmtSrt(c.e)}\r\n${c.text}\r\n`).join("\r\n");
+  } else if(fmt==="vtt"){
+    text = "WEBVTT\n\n" + list.map(c=>`${fmtSrt(c.s).replace(",",".")} --> ${fmtSrt(c.e).replace(",",".")}\n${c.text}`).join("\n\n");
+  } else if(fmt==="lrc"){
+    text = list.map(c=>{ const s=Math.floor(c.s/1000), m=Math.floor(s/60); return `[${String(m).padStart(2,"0")}:${String(s%60).padStart(2,"0")}.${String(Math.floor((c.s%1000)/10)).padStart(2,"0")}]${c.text}`; }).join("\n");
+  } else if(fmt==="txt"){
+    text = "\uFEFF" + list.map(c=>c.text).join("\n");
+  } else if(fmt==="chapters"){
+    ext="txt";
+    let last=-999999;
+    text = "\uFEFF" + list.filter(c=>{ if(last<0 || c.s-last>=15000){ last=c.s; return true; } return false; })
+      .map(c=>`${fmtChap(c.s)} ${c.text.slice(0,24)}`).join("\n");
+  } else if(fmt==="ass"){
+    text = "\uFEFF[Script Info]\nTitle: Subtitle Master\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Microsoft YaHei,60,&H0045D6FF,&H000000FF,&H000D0D0D,&H80000000,-1,0,0,0,100,100,0,0,1,3.4,1.8,2,40,40,72,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + list.map(c=>`Dialogue: 0,${fmtAss(c.s)},${fmtAss(c.e)},Default,,0,0,0,,${c.text}`).join("\n");
+  }
+  const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${baseName}_精修.${ext}`;
+  a.click();
+};
+</script>
+</body>
+</html>

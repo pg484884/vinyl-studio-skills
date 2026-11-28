@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>视频分离音频 · 黑胶工作台</title>
+<style>
+/* ========================================================================
+   基础样式（纯 CSS，无任何外部依赖；配色沿用「黑胶唱片动画」）
+   ======================================================================== */
+:root{
+  --bg:#101216;
+  --panel:#171a1f;
+  --card:#1e2229;
+  --line:#2c323b;
+  --text:#e9ebef;
+  --muted:#98a1ae;
+  --accent:#e6b455;
+  --blue:#4fa3e3;
+  --danger:#e2605f;
+  --ok:#5ac47f;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+button,select,input{font-family:inherit;font-size:inherit;color:inherit}
+
+.app{display:flex;min-height:100vh}
+
+/* ---------- 左侧控制面板 ---------- */
+.panel{
+  width:340px;flex:0 0 340px;background:var(--panel);
+  border-right:1px solid var(--line);padding:18px 18px 40px;
+  overflow-y:auto;max-height:100vh;position:sticky;top:0;
+}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.brand .dot{
+  width:26px;height:26px;border-radius:50%;flex:0 0 26px;
+  background:radial-gradient(circle at 50% 50%,#3a3f47 0 22%,#15171b 23% 100%);
+  box-shadow:0 0 0 1px #3d444e, inset 0 0 6px rgba(0,0,0,.8);
+}
+h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.3px}
+.sub{color:var(--muted);font-size:12px;margin:0 0 18px}
+
+.group{
+  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:13px 13px 15px;margin-bottom:14px;
+}
+.group > h2{
+  font-size:12px;margin:0 0 11px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:1px;
+}
+.row{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.row > label{flex:0 0 74px;color:var(--muted);font-size:13px}
+.row .ctrl{flex:1;min-width:0}
+.hint{color:var(--muted);font-size:11.5px;line-height:1.5;margin:8px 0 0}
+.hint b{color:var(--text);font-weight:600}
+
+select,input[type=number]{
+  width:100%;background:#12151a;border:1px solid var(--line);border-radius:7px;
+  padding:7px 9px;outline:none;transition:border-color .15s;
+}
+select:focus,input[type=number]:focus{border-color:var(--blue)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:#252a33;border:1px solid var(--line);border-radius:8px;
+  padding:8px 14px;cursor:pointer;transition:.15s;user-select:none;font-weight:500;
+}
+.btn:hover:not(:disabled){background:#2e343e;border-color:#3d4550}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,#f0c169,#dfa93f);color:#221a06;border-color:#c9962f;font-weight:650}
+.btn.primary:hover:not(:disabled){background:linear-gradient(180deg,#f7cd7e,#e8b44b)}
+.btn.danger{background:#3a2224;border-color:#5c3134;color:#f0a5a5}
+.btn.danger:hover:not(:disabled){background:#4a2a2c}
+.btn.block{width:100%}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:6px}
+
+/* 文件选择区 */
+.uploader{
+  display:flex;gap:11px;align-items:center;
+  border:1px dashed var(--line);border-radius:9px;padding:10px;background:#14171c;
+}
+.thumb{
+  width:58px;height:58px;flex:0 0 58px;border-radius:6px;background:#0d0f13;
+  background-size:cover;background-position:center;border:1px solid var(--line);
+  position:relative;
+}
+.thumb::after{
+  content:"";position:absolute;inset:50% auto auto 50%;width:8px;height:8px;margin:-4px 0 0 -4px;
+  border-radius:50%;background:#0d0f13;box-shadow:0 0 0 1px rgba(255,255,255,.16);
+}
+.uploader .meta{flex:1;min-width:0}
+.uploader .name{
+  font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);
+}
+
+/* 滑块 */
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;
+}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:#2f353e}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:var(--accent);margin-top:-5px;border:2px solid #1a1d22;box-shadow:0 1px 4px rgba(0,0,0,.6);
+}
+input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:#2f353e}
+input[type=range]::-moz-range-thumb{
+  width:13px;height:13px;border-radius:50%;background:var(--accent);border:2px solid #1a1d22;
+}
+input[type=range]:disabled::-webkit-slider-thumb{background:#5a6069}
+
+.chk{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:13px}
+.chk input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+
+/* 进度条 */
+.bar{height:6px;background:#12151a;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:10px;display:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--accent));transition:width .12s linear}
+.bar.on{display:block}
+
+.status{font-size:12px;color:var(--muted);margin-top:9px;min-height:18px;word-break:break-all}
+.status.err{color:var(--danger)}
+.status.ok{color:var(--ok)}
+.badge{
+  display:inline-block;padding:1px 7px;border-radius:20px;font-size:11px;font-weight:600;
+  background:#20303c;color:#7fc4ee;border:1px solid #2e4658;
+}
+.badge.warn{background:#3a2f1c;color:#e0b96a;border-color:#54441f}
+
+/* 参数信息表 */
+.kv{width:100%;border-collapse:collapse;font-size:12px}
+.kv td{padding:3px 0;vertical-align:top}
+.kv td:first-child{color:var(--muted);white-space:nowrap;padding-right:10px}
+.kv td:last-child{text-align:right;color:var(--text);font-variant-numeric:tabular-nums;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
+.kv tr.line td{border-top:1px solid var(--line);padding-top:6px}
+
+/* ---------- 右侧舞台 ---------- */
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;padding:18px}
+.canvas-wrap{
+  position:relative;margin:0 auto;width:100%;
+  max-width:min(100%, calc((100vh - 250px) * 16 / 9));
+  aspect-ratio:16/9;
+  border-radius:12px;overflow:hidden;border:1px solid var(--line);
+  background:#0b0d10;box-shadow:0 18px 50px rgba(0,0,0,.5);
+}
+#cv{display:block;width:100%;height:100%}
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;background:rgba(11,13,16,.55);
+  color:#cfd5de;font-size:14px;pointer-events:none;transition:opacity .25s;text-align:center;padding:20px;
+}
+.overlay.hide{opacity:0}
+.overlay .big{font-size:15px;font-weight:600}
+.overlay .small{font-size:12px;color:#8b93a0}
+.dragging .canvas-wrap{outline:2px dashed var(--accent);outline-offset:-6px}
+.dragging .overlay{opacity:1}
+
+/* 舞台底部工具条 */
+.stagebar{
+  margin:14px auto 0;width:100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;
+}
+.stagebar .seek{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+.time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;min-width:96px;text-align:right}
+.foot{color:var(--muted);font-size:11.5px;margin:14px auto 0;width:100%;max-width:1100px;line-height:1.7}
+.foot ol{margin:6px 0 0;padding-left:20px}
+
+@media (max-width:900px){
+  .app{flex-direction:column}
+  .panel{width:100%;flex:none;max-height:none;position:static;border-right:0;border-bottom:1px solid var(--line)}
+  .canvas-wrap{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ==================== 控制面板 ==================== -->
+  <aside class="panel">
+    <div class="brand"><span class="dot"></span><h1>视频分离音频</h1></div>
+    <p class="sub">把视频里的音轨抓出来，无损存成 WAV · 全程在本机浏览器里跑，不上传任何文件</p>
+
+    <!-- 1. 选择文件 -->
+    <section class="group">
+      <h2>① 视频文件</h2>
+      <div class="uploader">
+        <div class="thumb" id="thumb"></div>
+        <div class="meta">
+          <div class="name" id="fileName">未选择文件</div>
+          <div style="margin-top:6px;display:flex;gap:6px">
+            <button class="btn sm" id="btnPick">选择视频</button>
+            <button class="btn sm" id="btnClear">清空</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="file" accept="video/*,audio/*" hidden />
+      <p class="hint">支持 mp4 / mov / m4v / webm / avi / mkv / flv，也支持 mp3 / m4a / wav / flac 直接转 WAV。<br />
+         也可以把文件<b>直接拖到右侧画面</b>上。</p>
+    </section>
+
+    <!-- 2. 输出设置 -->
+    <section class="group">
+      <h2>② 输出设置</h2>
+      <div class="row">
+        <label>格式</label>
+        <div class="ctrl">
+          <select id="fmt">
+            <option value="16" selected>WAV 无损 · 16bit（通用）</option>
+            <option value="24">WAV 无损 · 24bit（保留更多细节）</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label>声道</label>
+        <div class="ctrl">
+          <select id="chMode">
+            <option value="keep" selected>保持原样</option>
+            <option value="mono">混合为单声道（体积减半）</option>
+          </select>
+        </div>
+      </div>
+      <table class="kv" id="infoTable" style="margin-top:10px;display:none">
+        <tr><td>时长</td><td id="iDur">—</td></tr>
+        <tr><td>采样率 / 位深</td><td id="iRate">—</td></tr>
+        <tr><td>声道数</td><td id="iCh">—</td></tr>
+        <tr class="line"><td>预计大小</td><td id="iSize">—</td></tr>
+      </table>
+      <p class="hint" id="rateHint">采样率由浏览器解码决定（一般是 <b>48 kHz</b>），位深可选 16 / 24 bit。WAV 体积较大是正常的：<b>1 分钟立体声约 11 MB</b>。</p>
+    </section>
+
+    <!-- 3. 分离 -->
+    <section class="group">
+      <h2>③ 开始分离</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn primary block" id="btnRun">▶ 开始分离</button>
+        <button class="btn danger" id="btnCancel" style="display:none">取消</button>
+      </div>
+      <div class="bar" id="bar"><i></i></div>
+      <div class="status" id="status">等待选择文件…</div>
+      <p class="hint" id="engineHint">解码引擎：<span class="badge" id="fmtBadge">检测中…</span></p>
+    </section>
+
+    <!-- 4. 保存 -->
+    <section class="group">
+      <h2>④ 保存音频</h2>
+      <button class="btn primary block" id="btnSave" disabled>💾 保存到指定文件夹…</button>
+      <button class="btn block" id="btnDownload" style="margin-top:8px" disabled>普通下载（存到浏览器下载目录）</button>
+      <p class="hint">点「保存」会弹出系统<b>另存为</b>窗口，你可以自由进入任意文件夹、自己命名，确认后才会写入。<br />
+         若浏览器不支持该窗口（Firefox / Safari），请用下面的「普通下载」。</p>
+      <p class="hint" id="savePath"></p>
+    </section>
+  </aside>
+
+  <!-- ==================== 舞台 ==================== -->
+  <main class="stage">
+    <div class="canvas-wrap" id="wrap">
+      <canvas id="cv"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="big">把视频拖到这里</div>
+        <div class="small">或点左侧「选择视频」 · 文件全程留在本机，不会上传</div>
+      </div>
+    </div>
+
+    <div class="stagebar">
+      <button class="btn" id="btnPlay" style="min-width:96px" disabled>▶ 试听</button>
+      <div class="seek">
+        <input type="range" id="seek" min="0" max="1000" step="1" value="0" disabled />
+        <span class="time" id="time">0:00.0 / 0:00.0</span>
+      </div>
+      <span class="badge" id="stateBadge">待机</span>
+    </div>
+
+    <div class="foot">
+      <b style="color:var(--text)">怎么用</b>
+      <ol>
+        <li>双击本文件在浏览器打开（推荐 <b>Chrome / Edge</b>），选一个视频，或直接把视频拖到右侧唱片上。</li>
+        <li>选好文件会自动开始分离：先读取文件，再把音轨解码成 PCM，最后写成 <b>无损 WAV</b>。</li>
+        <li>转完可以在这里<b>试听</b>，唱片会转起来、唱臂随进度往里走，波形就是你这段音频的真实波形。</li>
+        <li>点「<b>保存到指定文件夹…</b>」→ 在系统另存为窗口里选目标文件夹、改好文件名 → 确定，文件就写进去了。</li>
+        <li>导出的 WAV 可以直接拖进剪映 / PR / AU 等软件，与视频对轨使用。</li>
+      </ol>
+      <p style="margin-top:8px">· 处理在<b>本机浏览器</b>完成，不联网、不上传，关掉页面即清空。</p>
+      <p>· 引擎说明：优先用浏览器原生解码（快，几秒到十几秒），得到的是解码后的 PCM，属于<b>无损重封装</b>——音质不会比原始音轨差，但也不会凭空提升。</p>
+      <p>· 极个别容器（如某些 MKV / AV1）浏览器无法直接解音频，会提示改用别的格式或先用剪映导出一次 MP4。</p>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ========================================================================
+   0. 常量与工具
+   ======================================================================== */
+const TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function fmtTime(s){
+  if(!isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60);
+  const sec = s - m * 60;
+  return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1);
+}
+function fmtSize(n){
+  if(n < 1024) return n + ' B';
+  if(n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  if(n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+  return (n / 1073741824).toFixed(2) + ' GB';
+}
+function splitName(name){
+  const i = name.lastIndexOf('.');
+  return i > 0 ? name.slice(0, i) : name;
+}
+
+/* ========================================================================
+   1. 全局状态
+   ======================================================================== */
+const S = {
+  file: null,            // 当前文件
+  phase: 'idle',         // idle | reading | decoding | encoding | ready | error
+  progress: 0,           // 0~1
+  abort: false,
+  buffer: null,          // AudioBuffer
+  peaks: null,           // 波形峰值
+  wav: null,             // 输出 Blob
+  wavName: '',
+  label: null,           // 唱片标签图（取自视频首帧）
+  thumbUrl: '',
+  audio: null,           // 试听用 <audio>
+  angle: 0,              // 唱片旋转角
+  lastT: 0,
+  spin: 0.55,            // 当前角速度（rad/s）
+  meta: null             // {duration, w, h}
+};
+
+/* ========================================================================
+   2. 画布
+   ======================================================================== */
+const cv = $('cv');
+const ctx = cv.getContext('2d');
+let CW = 800, CH = 450, DPR = 1;
+
+function resizeCanvas(){
+  const rect = cv.parentElement.getBoundingClientRect();
+  if(rect.width < 10) return;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  CW = Math.round(rect.width);
+  CH = Math.round(rect.height);
+  cv.width  = Math.round(CW * DPR);
+  cv.height = Math.round(CH * DPR);
+}
+window.addEventListener('resize', resizeCanvas);
+
+/* 唱片上的随机划痕（只生成一次，旋转时才看得出来在转） */
+const SCUFFS = (() => {
+  let seed = 20261031;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const arr = [];
+  for(let i = 0; i < 9; i++){
+    arr.push({
+      r: 0.42 + rnd() * 0.55,          // 相对半径
+      a0: rnd() * TAU,
+      len: 0.12 + rnd() * 0.5,
+      w: 0.6 + rnd() * 1.4,
+      alpha: 0.03 + rnd() * 0.045
+    });
+  }
+  return arr;
+})();
+
+function drawRecord(cx, cy, R){
+  // ---- 投影 ----
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.62)';
+  ctx.shadowBlur = Math.max(18, R * 0.16);
+  ctx.shadowOffsetY = R * 0.07;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  ctx.fillStyle = '#000';
+  ctx.fill();
+  ctx.restore();
+
+  // ---- 盘体 ----
+  const g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.40, R * 0.05, cx, cy, R * 1.05);
+  g.addColorStop(0,    '#3a3f46');
+  g.addColorStop(0.35, '#23262b');
+  g.addColorStop(0.72, '#141619');
+  g.addColorStop(1,    '#07080a');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  // ---- 音槽（同心圆，本身对称，靠上方高光和划痕体现旋转）----
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  ctx.clip();
+  for(let i = 0; i <= 96; i++){
+    const t = i / 96;
+    const r = R * (0.375 + t * 0.605);
+    const band = (i % 13 === 0);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, TAU);
+    ctx.strokeStyle = band ? 'rgba(255,255,255,.085)' : 'rgba(255,255,255,.035)';
+    ctx.lineWidth = band ? 1.2 : 0.85;
+    ctx.stroke();
+  }
+  // 每 13 圈留一道“分隔带”
+  for(let i = 0; i < 8; i++){
+    const r = R * (0.40 + i * 0.075);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, TAU);
+    ctx.strokeStyle = 'rgba(0,0,0,.38)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+  }
+  // 外沿一圈亮边 + 内侧暗边，盘面才有厚度
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.995, 0, TAU);
+  ctx.strokeStyle = 'rgba(0,0,0,.7)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 1.2, 0, TAU);
+  ctx.strokeStyle = 'rgba(255,255,255,.22)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+
+  // ---- 划痕（跟着唱片转）----
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  ctx.clip();
+  ctx.translate(cx, cy);
+  ctx.rotate(S.angle);
+  for(const s of SCUFFS){
+    ctx.beginPath();
+    ctx.arc(0, 0, R * s.r, s.a0, s.a0 + s.len);
+    ctx.strokeStyle = 'rgba(255,255,255,' + s.alpha + ')';
+    ctx.lineWidth = s.w;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // ---- 唱片标签 ----
+  const LR = R * 0.335;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, LR, 0, TAU);
+  ctx.clip();
+  ctx.translate(cx, cy);
+  ctx.rotate(S.angle);
+  if(S.label){
+    ctx.drawImage(S.label, -LR, -LR, LR * 2, LR * 2);
+  }else{
+    const lg = ctx.createLinearGradient(-LR, -LR, LR, LR);
+    lg.addColorStop(0, '#3b3730');
+    lg.addColorStop(0.5, '#6b5a3c');
+    lg.addColorStop(1, '#2b2a28');
+    ctx.fillStyle = lg;
+    ctx.fillRect(-LR, -LR, LR * 2, LR * 2);
+  }
+  // 标签上的一圈细纹
+  ctx.beginPath();
+  ctx.arc(0, 0, LR * 0.94, 0, TAU);
+  ctx.strokeStyle = 'rgba(0,0,0,.28)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // ---- 标签压边 ----
+  ctx.beginPath();
+  ctx.arc(cx, cy, LR, 0, TAU);
+  ctx.strokeStyle = 'rgba(0,0,0,.65)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // ---- 固定光源高光（世界坐标不转，纹理在下面滑过，形成“转”的错觉）----
+  if(ctx.createConicGradient){
+    const cg = ctx.createConicGradient(-Math.PI * 0.62, cx, cy);
+    cg.addColorStop(0.00, 'rgba(255,255,255,.17)');
+    cg.addColorStop(0.07, 'rgba(255,255,255,.02)');
+    cg.addColorStop(0.20, 'rgba(255,255,255,0)');
+    cg.addColorStop(0.34, 'rgba(255,255,255,.055)');
+    cg.addColorStop(0.46, 'rgba(255,255,255,0)');
+    cg.addColorStop(0.52, 'rgba(255,255,255,.14)');
+    cg.addColorStop(0.60, 'rgba(255,255,255,.018)');
+    cg.addColorStop(0.78, 'rgba(255,255,255,0)');
+    cg.addColorStop(0.92, 'rgba(255,255,255,.08)');
+    cg.addColorStop(1.00, 'rgba(255,255,255,.17)');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, TAU);
+    ctx.clip();
+    ctx.fillStyle = cg;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.restore();
+  }
+
+  // ---- 外沿 ----
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 0.5, 0, TAU);
+  ctx.strokeStyle = 'rgba(255,255,255,.10)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // ---- 中心轴孔 ----
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.max(2.5, R * 0.016), 0, TAU);
+  ctx.fillStyle = '#0a0b0d';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.22)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+/* 环形波形：唱片外沿一圈离散频谱短柱，长度随音量变化 */
+function drawWaveRing(cx, cy, R){
+  const N = 120;
+  const peaks = S.peaks;
+  const r0 = R * 1.095;
+  const maxLen = R * 0.085;
+
+  // 基线
+  ctx.beginPath();
+  ctx.arc(cx, cy, r0, 0, TAU);
+  ctx.strokeStyle = peaks ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.07)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  if(!peaks) return;
+
+  ctx.lineCap = 'round';
+  for(let i = 0; i < N; i++){
+    const a = -Math.PI / 2 + (i / N) * TAU;
+    const v = peaks[Math.floor(i / N * peaks.length)] || 0;
+    const len = 2.2 + Math.pow(v, 0.72) * maxLen;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const x1 = cx + ca * (r0 + 5),      y1 = cy + sa * (r0 + 5);
+    const x2 = cx + ca * (r0 + 5 + len), y2 = cy + sa * (r0 + 5 + len);
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = 'rgba(230,180,85,' + (0.34 + v * 0.5).toFixed(3) + ')';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+  }
+}
+
+/* 进度环 */
+function drawProgressRing(cx, cy, R){
+  if(S.phase !== 'reading' && S.phase !== 'decoding' && S.phase !== 'encoding') return;
+  const rr = R * 1.30;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rr, 0, TAU);
+  ctx.strokeStyle = 'rgba(255,255,255,.055)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  const p = Math.max(0.004, S.progress);
+  ctx.beginPath();
+  ctx.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + TAU * p);
+  ctx.strokeStyle = 'rgba(230,180,85,.95)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+}
+
+/* 唱臂：随播放/处理进度由外圈走向内圈 */
+function drawTonearm(cx, cy, R){
+  const px = cx + R * 1.24, py = cy - R * 0.86;   // 转轴（右上）
+  const d  = Math.hypot(px - cx, py - cy);        // 转轴到盘心距离
+  const L  = d * 1.02;                            // 有效臂长（比距离略长，和真唱机同比例）
+
+  // 进度：处理中缓慢落下，试听时跟着播放进度往里走
+  let prog = 0;
+  if(S.phase === 'reading' || S.phase === 'decoding' || S.phase === 'encoding'){
+    prog = 0.03 + 0.05 * S.progress;
+  }else if(S.audio && S.audio.duration > 0){
+    prog = Math.min(1, S.audio.currentTime / S.audio.duration);
+  }
+  prog = Math.max(0, Math.min(1, prog));
+
+  const r = R * (0.960 - 0.520 * prog);           // 落针半径：外圈 → 标签边缘
+  const dirPC = Math.atan2(cy - py, cx - px);
+  // 由落针半径反解臂的摆角（余弦定理），落针才会真的落在盘面上
+  const cosG = Math.max(-1, Math.min(1, (d * d + L * L - r * r) / (2 * d * L)));
+  const th = dirPC - Math.acos(cosG);
+  const ex = px + Math.cos(th) * L, ey = py + Math.sin(th) * L;
+
+  // 臂影
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,0,0,.55)';
+  ctx.lineWidth = 9.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(px + 3, py + 5); ctx.lineTo(ex + 3, ey + 5);
+  ctx.stroke();
+  ctx.restore();
+
+  // 臂杆
+  ctx.save();
+  const ag = ctx.createLinearGradient(px, py, ex, ey);
+  ag.addColorStop(0, '#9aa2ad');
+  ag.addColorStop(0.55, '#d7dde5');
+  ag.addColorStop(1, '#8d949e');
+  ctx.strokeStyle = ag;
+  ctx.lineWidth = 5.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(px, py); ctx.lineTo(ex, ey);
+  ctx.stroke();
+
+  // 唱头
+  ctx.translate(ex, ey);
+  ctx.rotate(th + Math.PI / 2);
+  ctx.fillStyle = '#c9d0d9';
+  ctx.beginPath();
+  ctx.roundRect(-6, -3, 12, 15, 3);
+  ctx.fill();
+  ctx.fillStyle = '#3a3f47';
+  ctx.fillRect(-4, 8, 8, 3);
+  ctx.restore();
+
+  // 底座
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(th);
+  ctx.beginPath();
+  ctx.roundRect(-R * 0.10, -R * 0.075, R * 0.20, R * 0.15, R * 0.03);
+  const bg2 = ctx.createLinearGradient(0, -R * 0.075, 0, R * 0.075);
+  bg2.addColorStop(0, '#464c55');
+  bg2.addColorStop(1, '#23272d');
+  ctx.fillStyle = bg2;
+  ctx.shadowColor = 'rgba(0,0,0,.55)';
+  ctx.shadowBlur = R * 0.10;
+  ctx.fill();
+  ctx.restore();
+
+  // 转轴
+  ctx.beginPath();
+  ctx.arc(px, py, R * 0.048, 0, TAU);
+  const pg = ctx.createRadialGradient(px - R * 0.018, py - R * 0.018, 1, px, py, R * 0.048);
+  pg.addColorStop(0, '#eef2f7');
+  pg.addColorStop(0.55, '#a6adb6');
+  pg.addColorStop(1, '#4a4f57');
+  ctx.fillStyle = pg;
+  ctx.fill();
+
+  // 平衡锤
+  const bx = px + Math.cos(th + Math.PI) * R * 0.19;
+  const by = py + Math.sin(th + Math.PI) * R * 0.19;
+  ctx.beginPath();
+  ctx.arc(bx, by, R * 0.030, 0, TAU);
+  ctx.fillStyle = '#494f58';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.16)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+/* 播放指针（唱片外圈的金色小点） */
+function drawPlayhead(cx, cy, R){
+  if(!S.audio || !(S.audio.duration > 0)) return;
+  const p = Math.min(1, S.audio.currentTime / S.audio.duration);
+  const a = -Math.PI / 2 + p * TAU;
+  const rr = R * 1.215;
+  ctx.beginPath();
+  ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 3.6, 0, TAU);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(230,180,85,.9)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function render(){
+  const W = CW, H = CH;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  // 背景
+  const bg = ctx.createRadialGradient(W * 0.42, H * 0.40, H * 0.05, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+  bg.addColorStop(0, '#191d24');
+  bg.addColorStop(0.55, '#0f1115');
+  bg.addColorStop(1, '#07080a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const R  = Math.min(W * 0.205, H * 0.305);
+  const cx = W * 0.455, cy = H * 0.505;
+
+  drawRecord(cx, cy, R);
+  drawWaveRing(cx, cy, R);
+  drawProgressRing(cx, cy, R);
+  drawPlayhead(cx, cy, R);
+  drawTonearm(cx, cy, R);
+
+  // 左上角水印式小字：引擎状态
+  ctx.font = '500 12px -apple-system,"Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,.28)';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const tag = S.phase === 'ready'
+      ? (S.wav ? 'WAV · ' + fmtSize(S.wav.size) : '就绪')
+      : (S.phase === 'idle' ? '待机 · 等待视频' : '处理中…');
+  ctx.fillText(tag, 16, H - 14);
+}
+
+/* 动画主循环 */
+function tick(now){
+  const t = now / 1000;
+  if(!S.lastT) S.lastT = t;
+  let dt = t - S.lastT;
+  S.lastT = t;
+  if(dt > 0.1) dt = 0.1;      // 后台切回来不要跳一大段
+
+  S.angle += S.spin * dt;
+  if(S.angle > TAU) S.angle -= TAU;
+
+  if(S.audio && !S.audio.paused){
+    syncSeek();
+  }
+  render();
+  requestAnimationFrame(tick);
+}
+
+/* ========================================================================
+   3. 引擎能力检测
+   ======================================================================== */
+(function detect(){
+  const badge = $('fmtBadge');
+  const ok = typeof window.AudioContext !== 'undefined' || typeof window.webkitAudioContext !== 'undefined';
+  if(!ok){
+    badge.textContent = '不支持';
+    badge.className = 'badge warn';
+    $('btnRun').disabled = true;
+    status('当前浏览器不支持 Web Audio，请换 Chrome / Edge。', 'err');
+    return;
+  }
+  if(typeof window.showSaveFilePicker === 'function'){
+    badge.textContent = '原生解码 + 可自选保存路径';
+  }else{
+    badge.textContent = '原生解码（此浏览器不支持另存为窗口）';
+    badge.className = 'badge warn';
+  }
+})();
+
+/* ========================================================================
+   4. UI 小工具
+   ======================================================================== */
+function status(msg, cls){
+  const el = $('status');
+  el.textContent = msg || '';
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+function setProgress(p){
+  S.progress = Math.max(0, Math.min(1, p));
+  const bar = $('bar');
+  bar.classList.add('on');
+  bar.firstElementChild.style.width = (S.progress * 100).toFixed(1) + '%';
+}
+function setPhase(p){
+  S.phase = p;
+  const map = { idle:'待机', reading:'读取中', decoding:'解码中', encoding:'编码中', ready:'就绪', error:'出错' };
+  $('stateBadge').textContent = map[p] || p;
+  const busy = (p === 'reading' || p === 'decoding' || p === 'encoding');
+  $('btnRun').disabled  = busy || !S.file;
+  $('btnCancel').style.display = busy ? '' : 'none';
+  $('btnPick').disabled = busy;
+  S.spin = busy ? 2.6 : (S.audio && !S.audio.paused ? 3.49 : 0.55);
+}
+
+/* ========================================================================
+   5. 选择文件 / 读取元信息
+   ======================================================================== */
+function probe(file){
+  return new Promise(resolve => {
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    v.muted = true;
+    v.playsInline = true;
+    const url = URL.createObjectURL(file);
+    let done = false;
+    const finish = (info) => {
+      if(done) return;
+      done = true;
+      URL.revokeObjectURL(url);
+      resolve(info);
+    };
+    const timer = setTimeout(() => finish({ duration: 0, w: 0, h: 0, frame: null }), 6000);
+
+    v.onloadedmetadata = () => {
+      const info = { duration: v.duration || 0, w: v.videoWidth || 0, h: v.videoHeight || 0, frame: null };
+      if(!v.videoWidth){ clearTimeout(timer); finish(info); return; }
+      // 取一帧当唱片标签
+      try{ v.currentTime = Math.min(1, (v.duration || 2) * 0.12); }catch(e){}
+      v.onseeked = () => {
+        try{
+          const side = 420;
+          const c = document.createElement('canvas');
+          c.width = c.height = side;
+          const g2 = c.getContext('2d');
+          const s = Math.min(v.videoWidth, v.videoHeight);
+          const sx = (v.videoWidth - s) / 2, sy = (v.videoHeight - s) / 2;
+          g2.drawImage(v, sx, sy, s, s, 0, 0, side, side);
+          info.frame = c;
+        }catch(e){}
+        clearTimeout(timer);
+        finish(info);
+      };
+    };
+    v.onerror = () => { clearTimeout(timer); finish({ duration: 0, w: 0, h: 0, frame: null }); };
+    v.src = url;
+  });
+}
+
+async function pickFile(file){
+  if(!file) return;
+  if(!/^(video|audio)\//.test(file.type) && !/\.(mp4|mov|m4v|webm|mkv|avi|flv|wmv|ts|mp3|m4a|aac|wav|flac|ogg|opus)$/i.test(file.name)){
+    status('这不像是音视频文件，请换一个。', 'err');
+    return;
+  }
+  resetOutput();
+  S.file = file;
+  $('fileName').textContent = file.name + ' · ' + fmtSize(file.size);
+  $('rateHint').innerHTML = file.size > 1.2e9
+    ? '⚠ 文件超过 1.2 GB，解码会吃掉大量内存，可能失败；建议先用剪映裁出需要的片段再分离。'
+    : '采样率由浏览器解码决定（一般是 <b>48 kHz</b>），位深可选 16 / 24 bit。WAV 体积较大是正常的：<b>1 分钟立体声约 11 MB</b>。';
+
+  // 元信息 + 首帧
+  const info = await probe(file);
+  S.meta = info;
+  if(info.frame){
+    S.label = info.frame;
+    $('thumb').style.backgroundImage = 'url(' + info.frame.toDataURL('image/jpeg', 0.85) + ')';
+  }else{
+    S.label = null;
+    $('thumb').style.backgroundImage = 'none';
+  }
+  $('overlay').classList.add('hide');
+  $('infoTable').style.display = '';
+
+  const dur = info.duration || 0;
+  $('iDur').textContent = dur ? fmtTime(dur).replace(/\.\d$/, '') : '未知';
+  $('iRate').textContent = '—';
+  $('iCh').textContent = '—';
+  $('iSize').textContent = '待解码';
+
+  status('已选择，正在自动分离…');
+  setPhase('reading');
+  setProgress(0);
+  run();
+}
+
+function resetOutput(){
+  S.abort = true;
+  S.buffer = null; S.peaks = null; S.wav = null; S.wavName = '';
+  if(S.audio){ S.audio.pause(); S.audio.src = ''; S.audio = null; }
+  $('btnSave').disabled = true;
+  $('btnDownload').disabled = true;
+  $('btnPlay').disabled = true;
+  $('seek').disabled = true;
+  $('seek').value = 0;
+  $('time').textContent = '0:00.0 / 0:00.0';
+  $('savePath').textContent = '';
+  $('bar').classList.remove('on');
+  $('bar').firstElementChild.style.width = '0%';
+  S.progress = 0;
+}
+
+/* ========================================================================
+   6. 读取 / 解码 / 编码
+   ======================================================================== */
+function readFile(file, onProgress){
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onprogress = e => { if(e.lengthComputable) onProgress(e.loaded / e.total); };
+    fr.onload  = () => resolve(fr.result);
+    fr.onerror = () => reject(fr.error || new Error('读取文件失败'));
+    fr.readAsArrayBuffer(file);
+  });
+}
+
+function decode(buf){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC();
+  return new Promise((resolve, reject) => {
+    // 老式回调 / 新式 Promise 都兼容
+    const p = ac.decodeAudioData(buf, b => resolve({ buffer: b, ctx: ac }), e => reject(e || new Error('解码失败')));
+    if(p && typeof p.then === 'function'){
+      p.then(b => resolve({ buffer: b, ctx: ac })).catch(reject);
+    }
+  });
+}
+
+/* 计算波形峰值 */
+function computePeaks(buffer, buckets){
+  const chs = [];
+  for(let c = 0; c < buffer.numberOfChannels; c++) chs.push(buffer.getChannelData(c));
+  const frames = buffer.length;
+  const step = Math.max(1, Math.floor(frames / buckets));
+  const out = new Float32Array(buckets);
+  for(let b = 0; b < buckets; b++){
+    const s = b * step;
+    const e = Math.min(frames, s + step);
+    let m = 0;
+    for(let c = 0; c < chs.length; c++){
+      const d = chs[c];
+      for(let i = s; i < e; i += 2){        // 隔点取样，速度翻倍，视觉无差别
+        const v = d[i] < 0 ? -d[i] : d[i];
+        if(v > m) m = v;
+      }
+    }
+    out[b] = m;
+  }
+  // 归一化
+  let mx = 0;
+  for(let i = 0; i < buckets; i++) if(out[i] > mx) mx = out[i];
+  if(mx > 0.0001) for(let i = 0; i < buckets; i++) out[i] = out[i] / mx;
+  return out;
+}
+
+/* 写 WAV（分块，边写边让出主线程） */
+async function encodeWav(buffer, bitDepth, mono, onProgress, isAbort){
+  const ch = mono ? 1 : Math.min(8, buffer.numberOfChannels);
+  const sr = buffer.sampleRate;
+  const frames = buffer.length;
+  const bps = bitDepth / 8;
+  const blockAlign = ch * bps;
+  const dataSize = frames * blockAlign;
+  if(dataSize + 44 > 0xFFFFFFFF) throw new Error('音频太长，超出 WAV 4GB 上限，建议改用单声道或分段处理');
+
+  const head = new ArrayBuffer(44);
+  const dv = new DataView(head);
+  const ws = (o, s) => { for(let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF');  dv.setUint32(4, 36 + dataSize, true);  ws(8, 'WAVE');
+  ws(12, 'fmt '); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true);            // PCM
+  dv.setUint16(22, ch, true);
+  dv.setUint32(24, sr, true);
+  dv.setUint32(28, sr * blockAlign, true);
+  dv.setUint16(32, blockAlign, true);
+  dv.setUint16(34, bitDepth, true);
+  ws(36, 'data'); dv.setUint32(40, dataSize, true);
+
+  const src = [];
+  for(let c = 0; c < buffer.numberOfChannels; c++) src.push(buffer.getChannelData(c));
+
+  const parts = [head];
+  const CHUNK = 32768;
+  let last = performance.now();
+
+  for(let s = 0; s < frames; s += CHUNK){
+    if(isAbort()) throw new Error('__ABORT__');
+    const n = Math.min(CHUNK, frames - s);
+    const u8 = new Uint8Array(n * blockAlign);
+    const view = new DataView(u8.buffer);
+    let o = 0;
+    for(let i = 0; i < n; i++){
+      let l, r;
+      if(mono){
+        if(src.length === 1){ l = r = src[0][s + i]; }
+        else{
+          let sum = 0;
+          for(let c = 0; c < src.length; c++) sum += src[c][s + i];
+          l = r = sum / src.length;
+        }
+      }else{
+        l = src[0][s + i];
+        r = src.length > 1 ? src[1][s + i] : l;
+      }
+      if(bitDepth === 16){
+        let a = l < -1 ? -1 : (l > 1 ? 1 : l);
+        let b = r < -1 ? -1 : (r > 1 ? 1 : r);
+        view.setInt16(o, a < 0 ? a * 32768 : a * 32767, true); o += 2;
+        if(!mono) { view.setInt16(o, b < 0 ? b * 32768 : b * 32767, true); o += 2; }
+      }else{
+        let a = Math.round((l < -1 ? -1 : (l > 1 ? 1 : l)) * 8388607);
+        let b = Math.round((r < -1 ? -1 : (r > 1 ? 1 : r)) * 8388607);
+        view.setUint8(o, a & 255); view.setUint8(o + 1, (a >> 8) & 255); view.setUint8(o + 2, (a >> 16) & 255); o += 3;
+        if(!mono){
+          view.setUint8(o, b & 255); view.setUint8(o + 1, (b >> 8) & 255); view.setUint8(o + 2, (b >> 16) & 255); o += 3;
+        }
+      }
+    }
+    parts.push(u8);
+    onProgress(Math.min(1, (s + n) / frames));
+
+    const now = performance.now();
+    if(now - last > 55){ await sleep(0); last = performance.now(); }
+  }
+
+  return new Blob(parts, { type: 'audio/wav' });
+}
+
+/* 主流程 */
+async function run(){
+  if(!S.file) return;
+  const myFile = S.file;
+  S.abort = false;
+  const aborted = () => S.abort || S.file !== myFile;
+
+  try{
+    setPhase('reading');
+    status('正在读取文件…');
+    setProgress(0);
+    let buf = await readFile(myFile, p => setProgress(p * 0.25));
+    if(aborted()) return;
+
+    setPhase('decoding');
+    status('正在解码音轨（大文件可能要十几秒）…');
+    setProgress(0.27);
+    let res;
+    try{
+      res = await decode(buf);
+    }catch(err){
+      throw new Error('DECODE:' + (err && err.name === 'EncodingError'
+        ? '这个文件里没有浏览器能解码的音轨（可能是 MKV / AV1 / 无损音轨）'
+        : (err && err.message) || '解码失败'));
+    }
+    buf = null;
+    if(aborted()){ try{ res.ctx.close(); }catch(e){} return; }
+
+    const buffer = res.buffer;
+    try{ res.ctx.close(); }catch(e){}
+    S.buffer = buffer;
+
+    // 画面上的信息
+    const chCount = buffer.numberOfChannels;
+    const sr = buffer.sampleRate;
+    const bitDepth = parseInt($('fmt').value, 10);
+    const mono = $('chMode').value === 'mono';
+    const outCh = mono ? 1 : chCount;
+    const est = buffer.length * outCh * (bitDepth / 8) + 44;
+
+    $('iDur').textContent  = fmtTime(buffer.duration);
+    $('iRate').textContent = (sr / 1000).toFixed(1) + ' kHz · ' + bitDepth + 'bit';
+    $('iCh').textContent   = outCh + (mono && chCount > 1 ? '（由 ' + chCount + ' 混合）' : '') + ' 声道';
+    $('iSize').textContent = fmtSize(est);
+
+    S.peaks = computePeaks(buffer, 168);
+    if(aborted()) return;
+
+    setPhase('encoding');
+    status('正在写成 WAV…');
+    setProgress(0);
+    const wav = await encodeWav(buffer, bitDepth, mono, p => setProgress(p), aborted);
+    if(aborted()) return;
+
+    S.wav = wav;
+    S.wavName = splitName(myFile.name) + '_audio.wav';
+    S.buffer = null;
+
+    // 试听
+    const url = URL.createObjectURL(wav);
+    const au = new Audio();
+    au.src = url;
+    au.preload = 'metadata';
+    S.audio = au;
+    au.addEventListener('ended', () => {
+      $('btnPlay').textContent = '▶ 试听';
+      S.spin = 0.55;
+      syncSeek();
+    });
+
+    $('btnSave').disabled = false;
+    $('btnDownload').disabled = false;
+    $('btnPlay').disabled = false;
+    $('seek').disabled = false;
+
+    setPhase('ready');
+    setProgress(1);
+    $('time').textContent = '0:00.0 / ' + fmtTime(buffer.duration);
+    status('✅ 分离完成：' + fmtTime(buffer.duration) + ' · ' + fmtSize(wav.size) + '，可以试听或保存了。', 'ok');
+
+  }catch(err){
+    if(err && err.message === '__ABORT__'){ return; }
+    const msg = (err && err.message) || '未知错误';
+    if(msg.indexOf('DECODE:') === 0){
+      status('❌ ' + msg.slice(7) + '。可以试试先用剪映/格式工厂转成 MP4(H.264 + AAC) 再分离。', 'err');
+    }else{
+      status('❌ 处理失败：' + msg, 'err');
+    }
+    S.phase = 'error';
+    $('stateBadge').textContent = '出错';
+    $('btnRun').disabled = false;
+    $('btnCancel').style.display = 'none';
+    $('btnPick').disabled = false;
+  }
+}
+
+/* ========================================================================
+   7. 试听
+   ======================================================================== */
+function syncSeek(){
+  const au = S.audio;
+  if(!au || !isFinite(au.duration) || !au.duration) return;
+  const p = au.currentTime / au.duration;
+  $('seek').value = Math.round(p * 1000);
+  $('time').textContent = fmtTime(au.currentTime) + ' / ' + fmtTime(au.duration);
+}
+
+$('btnPlay').onclick = () => {
+  const au = S.audio;
+  if(!au) return;
+  if(au.paused){
+    au.play().then(() => {
+      $('btnPlay').textContent = '⏸ 暂停';
+      S.spin = 3.49;   // 33⅓ 转/分
+    }).catch(e => status('播放失败：' + e.message, 'err'));
+  }else{
+    au.pause();
+    $('btnPlay').textContent = '▶ 试听';
+    S.spin = 0.55;
+  }
+};
+$('seek').oninput = e => {
+  const au = S.audio;
+  if(!au || !isFinite(au.duration)) return;
+  au.currentTime = (e.target.value / 1000) * au.duration;
+  $('time').textContent = fmtTime(au.currentTime) + ' / ' + fmtTime(au.duration);
+};
+
+/* ========================================================================
+   8. 保存（可选文件夹）
+   ======================================================================== */
+async function askSavePath(){
+  if(typeof window.showSaveFilePicker !== 'function') return null;
+  try{
+    return await window.showSaveFilePicker({
+      suggestedName: S.wavName || 'audio.wav',
+      types: [{ description: 'WAV 音频', accept: { 'audio/wav': ['.wav'] } }]
+    });
+  }catch(err){
+    if(err && err.name === 'AbortError') return 'cancel';
+    return 'error';
+  }
+}
+
+$('btnSave').onclick = async () => {
+  if(!S.wav) return;
+  const handle = await askSavePath();
+  if(handle === 'cancel'){ status('已取消保存。'); return; }
+  if(handle && handle !== 'error'){
+    try{
+      status('正在写入 ' + handle.name + ' …');
+      const w = await handle.createWritable();
+      await w.write(S.wav);
+      await w.close();
+      status('✅ 已保存：' + handle.name + '（' + fmtSize(S.wav.size) + '）', 'ok');
+      $('savePath').textContent = '上次保存为：' + handle.name + '（已写入你刚选的那个文件夹）';
+      return;
+    }catch(err){
+      status('写入选定位置失败（' + err.message + '），改用普通下载。', 'err');
+    }
+  }
+  doDownload();
+};
+
+$('btnDownload').onclick = () => doDownload();
+
+function doDownload(){
+  if(!S.wav) return;
+  const url = URL.createObjectURL(S.wav);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = S.wavName || 'audio.wav';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 20000);
+  status('✅ 已开始下载，文件在浏览器默认下载目录里。', 'ok');
+}
+
+/* ========================================================================
+   9. 事件绑定
+   ======================================================================== */
+$('btnPick').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';           // 允许再次选同一个文件
+  if(f) pickFile(f);
+};
+$('btnClear').onclick = () => {
+  resetOutput();
+  S.file = null; S.label = null; S.meta = null;
+  $('fileName').textContent = '未选择文件';
+  $('thumb').style.backgroundImage = 'none';
+  $('infoTable').style.display = 'none';
+  $('overlay').classList.remove('hide');
+  setPhase('idle');
+  status('等待选择文件…');
+};
+$('btnRun').onclick = () => { if(S.file) { S.abort = false; run(); } };
+$('btnCancel').onclick = () => {
+  S.abort = true;
+  status('已取消。');
+  setPhase('idle');
+  $('btnRun').disabled = false;
+};
+
+// 改了设置 → 提示需要重新分离
+[$('fmt'), $('chMode')].forEach(el => {
+  el.onchange = () => {
+    if(S.phase === 'ready' || S.phase === 'error'){
+      status('设置已改，点「▶ 开始分离」按新设置重新处理一次。');
+      $('btnRun').disabled = false;
+    }
+  };
+});
+
+// 拖放
+let dragDepth = 0;
+window.addEventListener('dragenter', e => {
+  if(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1){
+    dragDepth++; document.body.classList.add('dragging');
+  }
+});
+window.addEventListener('dragover', e => { e.preventDefault(); });
+window.addEventListener('dragleave', () => {
+  if(--dragDepth <= 0){ dragDepth = 0; document.body.classList.remove('dragging'); }
+});
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0;
+  document.body.classList.remove('dragging');
+  if(S.phase !== 'idle' && S.phase !== 'ready' && S.phase !== 'error') return;
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f) pickFile(f);
+});
+
+/* ========================================================================
+   10. 启动
+   ======================================================================== */
+resizeCanvas();
+setPhase('idle');
+requestAnimationFrame(tick);
+
+/* 供自动化测试用（不影响正常使用） */
+window.__app = {
+  state: S,
+  pick: pickFile,
+  getWav: () => S.wav,
+  run: () => run()
+};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>播客长视频金句切条与 B站章节工坊</title>
+<style>
+:root{--bg:#101216;--panel:#171a1f;--card:#1e2229;--line:#2c323b;--text:#e9ebef;--muted:#98a1ae;--accent:#e6b455}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding:22px}
+h1{margin:0 0 4px;font-size:20px}.sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.toolbar input{width:76px;background:#12151a;border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:var(--text)}
+.btn{background:#252a33;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 13px;cursor:pointer;font-weight:500}
+.btn.primary{background:linear-gradient(180deg,#f0c169,#dfa93f);color:#221a06;border-color:#c9962f;font-weight:700}
+.cols{display:grid;grid-template-columns:360px 1fr;gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px}
+pre{background:#12151a;border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;font-size:13px;margin:0}
+.clip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.clip-hd{display:flex;justify-content:space-between;color:var(--accent);font-weight:700;font-size:13px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>播客长视频金句切条与 B站章节工坊</h1>
+  <p class="sub">拖入或选择长视频 .srt/.vtt 字幕，离线自动生成 B站进度条章节目录 + Top 高光短视频切条清单</p>
+  <div class="toolbar">
+    <input id="fi" type="file" accept=".srt,.vtt" hidden />
+    <button class="btn primary" id="pickBtn">选择字幕文件 (.srt)</button>
+    <button class="btn" id="demoBtn">载入 5 分钟播客示例</button>
+    <label>切片数量 <input id="topN" type="number" value="4" min="1" max="15" /></label>
+    <label>最短秒数 <input id="minS" type="number" value="15" min="8" max="60" /></label>
+    <label>最长秒数 <input id="maxS" type="number" value="60" min="20" max="180" /></label>
+    <button class="btn" id="copyChap">复制 B站章节</button>
+  </div>
+  <div class="cols">
+    <div class="box"><h3 style="margin-top:0">B站 / YouTube 章节目录</h3><pre id="chapBox">暂无数据</pre></div>
+    <div class="box"><h3 style="margin-top:0">高光金句切条建议</h3><div id="clipsBox" style="color:var(--muted)">请导入字幕文件或载入示例。</div></div>
+  </div>
+</div>
+<script>
+let cues = [];
+const TS = /(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})/;
+const pTs = (h,m,s,ms)=>((+h*3600)+(+m*60)+(+s))*1000 + +(ms.padEnd(3,"0").slice(0,3));
+const fHms = ms => { const s=Math.max(0,Math.round(ms/1000)), h=Math.floor(s/3600), m=Math.floor((s%3600)/60); return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; };
+const fChap = ms => { const s=Math.max(0,Math.round(ms/1000)), h=Math.floor(s/3600), m=Math.floor((s%3600)/60); return h>0?fHms(ms):`${String(m).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; };
+
+function parse(raw){
+  return raw.replace(/^\uFEFF/,"").replace(/\r\n/g,"\n").split(/\n{2,}/).map(b=>{
+    const ls=b.split("\n").map(x=>x.trim()).filter(Boolean);
+    const ti=ls.findIndex(l=>TS.test(l)); if(ti<0) return null;
+    const m=ls[ti].match(TS);
+    return {s:pTs(m[1],m[2],m[3],m[4]), e:pTs(m[5],m[6],m[7],m[8]), text:ls.slice(ti+1).join(" ")};
+  }).filter(Boolean);
+}
+
+function analyze(){
+  if(!cues.length) return;
+  const topN = Number(document.getElementById("topN").value)||4;
+  const minMs = (Number(document.getElementById("minS").value)||15)*1000;
+  const maxMs = (Number(document.getElementById("maxS").value)||60)*1000;
+
+  const chaps=[`00:00 ${cues[0].text.slice(0,20)}`];
+  let last=0;
+  for(let i=1;i<cues.length;i++){
+    if(cues[i].s - last >= 45000 && /(首先|第一|第二|第三|最后|总结|关于|真相)/.test(cues[i].text)){
+      chaps.push(`${fChap(cues[i].s)} ${cues[i].text.slice(0,20)}`);
+      last = cues[i].s;
+    }
+  }
+  document.getElementById("chapBox").textContent = chaps.join("\n");
+
+  const cands=[];
+  for(let i=0;i<cues.length;i++){
+    const win=[];
+    for(let j=i;j<cues.length;j++){
+      win.push(cues[j]);
+      const dur = cues[j].e - cues[i].s;
+      if(dur >= minMs){
+        if(dur <= maxMs || win.length===1){
+          const txt = win.map(x=>x.text).join(" ");
+          let sc = txt.length/(dur/1000)*3;
+          if(/(真相|最核心|千万别|90%|避坑|关键在于|总结)/.test(txt)) sc+=25;
+          if(/[？?！!]/.test(txt)) sc+=10;
+          cands.push({s:cues[i].s, e:cues[j].e, dur:(dur/1000).toFixed(1), sc:sc.toFixed(1), txt});
+        }
+        break;
+      }
+    }
+  }
+  cands.sort((a,b)=>b.sc-a.sc);
+  const picked=[];
+  for(const c of cands){
+    if(!picked.some(p=>!(c.e<=p.s+2000 || c.s>=p.e-2000))){ picked.push(c); if(picked.length>=topN) break; }
+  }
+  picked.sort((a,b)=>a.s-b.s);
+  document.getElementById("clipsBox").innerHTML = picked.map((p,idx)=>`
+    <div class="clip">
+      <div class="clip-hd"><span>切片 #${idx+1} · ${fHms(p.s)} → ${fHms(p.e)} (${p.dur}s)</span><span>推荐分 ${p.sc}</span></div>
+      <div>${p.txt}</div>
+    </div>`).join("") || "请调小最短秒数阈值重试。";
+}
+
+document.getElementById("pickBtn").onclick = ()=>document.getElementById("fi").click();
+document.getElementById("fi").onchange = e=>{ const f=e.target.files[0]; if(f) f.text().then(t=>{cues=parse(t); analyze();}); };
+["topN","minS","maxS"].forEach(id=>document.getElementById(id).addEventListener("input", analyze));
+document.getElementById("copyChap").onclick = ()=>navigator.clipboard.writeText(document.getElementById("chapBox").textContent);
+document.getElementById("demoBtn").onclick = ()=>{
+  cues = parse(`1\n00:00:00,000 --> 00:00:18,000\n今天我们用5分钟讲清楚独立开发者做AI工具怎么赚到第一笔钱\n\n2\n00:00:52,000 --> 00:01:14,000\n第一点千万别一上来就写复杂后台！90%的人死在过度开发上\n\n3\n00:01:55,000 --> 00:02:18,000\n真相是用户只愿意为立即可见的省时间结果付费，比如一键导出可用文件！\n\n4\n00:03:10,000 --> 00:03:35,000\n总结一下，低价引流款配合高价值工具矩阵才是最稳打法！`);
+  analyze();
+};
+</script>
+</body>
+</html>

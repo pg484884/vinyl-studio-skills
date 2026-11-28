@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>人声分离 · 黑胶工作台</title>
+<style>
+:root{
+  --bg:#101216; --panel:#171a1f; --card:#1e2229; --line:#2c323b;
+  --text:#e9ebef; --muted:#98a1ae; --accent:#e6b455; --blue:#4fa3e3;
+  --danger:#e2605f; --ok:#5ac47f;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+button,select,input{font-family:inherit;font-size:inherit;color:inherit}
+.app{display:flex;min-height:100vh}
+
+/* 左侧面板 */
+.panel{
+  width:340px;flex:0 0 340px;background:var(--panel);
+  border-right:1px solid var(--line);padding:18px 18px 40px;
+  overflow-y:auto;max-height:100vh;position:sticky;top:0;
+}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.brand .dot{
+  width:26px;height:26px;border-radius:50%;flex:0 0 26px;
+  background:radial-gradient(circle at 50% 50%,#3a3f47 0 22%,#15171b 23% 100%);
+  box-shadow:0 0 0 1px #3d444e, inset 0 0 6px rgba(0,0,0,.8);
+}
+h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.3px}
+.sub{color:var(--muted);font-size:12px;margin:0 0 18px}
+
+.group{
+  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:13px 13px 15px;margin-bottom:14px;
+}
+.group > h2{
+  font-size:12px;margin:0 0 11px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:1px;
+}
+.row{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.row > label{flex:0 0 74px;color:var(--muted);font-size:13px}
+.row .ctrl{flex:1;min-width:0}
+.hint{color:var(--muted);font-size:11.5px;line-height:1.5;margin:8px 0 0}
+.hint b{color:var(--text);font-weight:600}
+
+select{
+  width:100%;background:#12151a;border:1px solid var(--line);border-radius:7px;
+  padding:7px 9px;outline:none;transition:border-color .15s;
+}
+select:focus{border-color:var(--blue)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:#252a33;border:1px solid var(--line);border-radius:8px;
+  padding:8px 14px;cursor:pointer;transition:.15s;user-select:none;font-weight:500;
+}
+.btn:hover:not(:disabled){background:#2e343e;border-color:#3d4550}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,#f0c169,#dfa93f);color:#221a06;border-color:#c9962f;font-weight:650}
+.btn.primary:hover:not(:disabled){background:linear-gradient(180deg,#f7cd7e,#e8b44b)}
+.btn.block{width:100%}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:6px}
+
+.uploader{
+  display:flex;gap:11px;align-items:center;
+  border:1px dashed var(--line);border-radius:9px;padding:10px;background:#14171c;
+}
+.thumb{
+  width:58px;height:58px;flex:0 0 58px;border-radius:6px;background:#0d0f13;
+  background-size:cover;background-position:center;border:1px solid var(--line);
+  position:relative;
+}
+.thumb::after{
+  content:"";position:absolute;inset:50% auto auto 50%;width:8px;height:8px;margin:-4px 0 0 -4px;
+  border-radius:50%;background:#0d0f13;box-shadow:0 0 0 1px rgba(255,255,255,.16);
+}
+.uploader .meta{flex:1;min-width:0}
+.uploader .name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+
+.bar{height:6px;background:#12151a;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:10px;display:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--accent));transition:width .12s linear}
+.bar.on{display:block}
+
+.status{font-size:12px;color:var(--muted);margin-top:9px;min-height:18px;word-break:break-all}
+.status.err{color:var(--danger)}
+.status.ok{color:var(--ok)}
+.badge{
+  display:inline-block;padding:1px 7px;border-radius:20px;font-size:11px;font-weight:600;
+  background:#20303c;color:#7fc4ee;border:1px solid #2e4658;
+}
+.badge.warn{background:#3a2f1c;color:#e0b96a;border-color:#54441f}
+.badge.ok{background:#1e3325;color:#7fdc9f;border-color:#2c4a37}
+
+/* 右侧舞台 */
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;padding:18px}
+.canvas-wrap{
+  position:relative;margin:0 auto;width:100%;
+  max-width:min(100%, calc((100vh - 250px) * 16 / 9));
+  aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid var(--line);
+  background:#0b0d10;box-shadow:0 18px 50px rgba(0,0,0,.5);
+}
+#cv{display:block;width:100%;height:100%}
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;background:rgba(11,13,16,.55);color:#cfd5de;font-size:14px;pointer-events:none;transition:opacity .25s;text-align:center;padding:20px;
+}
+.overlay.hide{opacity:0}
+.overlay .big{font-size:15px;font-weight:600}
+.overlay .small{font-size:12px;color:#8b93a0}
+.dragging .canvas-wrap{outline:2px dashed var(--accent);outline-offset:-6px}
+
+.stagebar{
+  margin:14px auto 0;width:100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;
+}
+.stagebar .seek{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;flex:1;height:22px;background:transparent;cursor:pointer;
+}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:#2f353e}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:var(--accent);margin-top:-5px;border:2px solid #1a1d22;box-shadow:0 1px 4px rgba(0,0,0,.6);
+}
+.time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;min-width:96px;text-align:right}
+
+.foot{color:var(--muted);font-size:11.5px;margin:14px auto 0;width:100%;max-width:1100px;line-height:1.7}
+.foot ol{margin:6px 0 0;padding-left:20px}
+
+@media (max-width:900px){
+  .app{flex-direction:column}
+  .panel{width:100%;flex:none;max-height:none;position:static;border-right:0;border-bottom:1px solid var(--line)}
+  .canvas-wrap{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <div class="brand"><span class="dot"></span><h1>人声分离 · 黑胶工作台</h1></div>
+    <p class="sub">去掉人声、提取纯伴奏 · 同时输出人声+伴奏 · 全程本机处理，不上传</p>
+
+    <section class="group">
+      <h2>① 选择音频</h2>
+      <div class="uploader">
+        <div class="thumb" id="thumb"></div>
+        <div class="meta">
+          <div class="name" id="fileName">未选择文件</div>
+          <div style="margin-top:6px;display:flex;gap:6px">
+            <button class="btn sm" id="btnPick">选择音频</button>
+            <button class="btn sm" id="btnClear">清空</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="file" accept=".mp3,.wav,.flac,.m4a,.aac,.ogg,audio/*" hidden />
+      <p class="hint">支持 <b>MP3 / WAV / FLAC / M4A</b> 等。也可把文件<b>直接拖到右侧唱片</b>。</p>
+    </section>
+
+    <section class="group">
+      <h2>② 输出设置</h2>
+      <div class="row">
+        <label>格式</label>
+        <div class="ctrl">
+          <select id="fmt">
+            <option value="wav" selected>WAV 无损（推荐，保真）</option>
+            <option value="mp3">MP3（体积小）</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint">分离由<b>本机 AI 引擎</b>（Demucs）完成，会同时生成<b>伴奏</b>和<b>人声</b>两个文件。</p>
+    </section>
+
+    <section class="group">
+      <h2>③ 开始分离</h2>
+      <button class="btn primary block" id="btnRun">▶ 开始分离</button>
+      <div class="bar" id="bar"><i></i></div>
+      <div class="status" id="status">等待选择文件…</div>
+      <p class="hint">分离引擎：<span class="badge" id="engineBadge">检测中…</span></p>
+    </section>
+
+    <section class="group">
+      <h2>④ 保存结果</h2>
+      <button class="btn primary block" id="btnDownloadAcc" disabled>⬇ 下载伴奏（背景音乐）</button>
+      <button class="btn block" id="btnDownloadVocal" style="margin-top:8px;display:none" disabled>⬇ 下载人声</button>
+      <p class="hint">伴奏 = 去掉人声后的背景音乐；人声 = 单独提取的唱歌声。可分别试听与下载。</p>
+    </section>
+  </aside>
+
+  <main class="stage">
+    <div class="canvas-wrap" id="wrap">
+      <canvas id="cv"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="big">把音频拖到这里</div>
+        <div class="small">或点左侧「选择音频」 · 文件全程留在本机</div>
+      </div>
+    </div>
+
+    <div class="stagebar">
+      <button class="btn" id="btnPlay" style="min-width:96px" disabled>▶ 试听</button>
+      <div class="seek">
+        <input type="range" id="seek" min="0" max="1000" step="1" value="0" disabled />
+        <span class="time" id="time">0:00.0 / 0:00.0</span>
+      </div>
+      <span class="badge" id="stateBadge">待机</span>
+    </div>
+
+    <div class="foot">
+      <b style="color:var(--text)">怎么用</b>
+      <ol>
+        <li>点「选择音频」或把音频拖到右侧唱片。</li>
+        <li>选好输出格式，点「▶ 开始分离」。</li>
+        <li>唱片转起来、进度条走到 100%，即完成。</li>
+        <li>分别<b>下载伴奏</b>和<b>人声</b>，也可在下方试听。</li>
+      </ol>
+      <p style="margin-top:8px">· 首次使用会下载 AI 模型（约 80MB，仅一次），之后离线可用。</p>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+const TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function fmtTime(s){
+  if(!isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60), sec = s - m * 60;
+  return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1);
+}
+function fmtSize(n){
+  if(n == null || !isFinite(n)) return '—';
+  if(n < 1024) return n + ' B';
+  if(n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  return (n/1048576).toFixed(1) + ' MB';
+}
+function normProgress(p){
+  p = parseFloat(p);
+  if(!isFinite(p)) return 0;
+  if(p > 1) p = p / 100;
+  return Math.max(0, Math.min(1, p));
+}
+
+const S = {
+  file: null, phase: 'idle', progress: 0,
+  accompBlob: null, accompName: '',
+  vocalBlob: null, vocalName: '',
+  outputs: null, taskId: null, runToken: 0,
+  engineOnline: false, audio: null, angle: 0, lastT: 0, spin: 0.55, peaks: null
+};
+
+const cv = $('cv'), ctx = cv.getContext('2d');
+let CW = 800, CH = 450, DPR = 1;
+function resizeCanvas(){
+  const rect = cv.parentElement.getBoundingClientRect();
+  if(rect.width < 10) return;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  CW = Math.round(rect.width); CH = Math.round(rect.height);
+  cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
+}
+window.addEventListener('resize', resizeCanvas);
+
+const SCUFFS = (() => {
+  let seed = 20261101;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const arr = [];
+  for(let i = 0; i < 9; i++) arr.push({ r: 0.42 + rnd()*0.55, a0: rnd()*TAU, len: 0.12 + rnd()*0.5, w: 0.6 + rnd()*1.4, alpha: 0.03 + rnd()*0.045 });
+  return arr;
+})();
+
+function drawRecord(cx, cy, R){
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.62)'; ctx.shadowBlur = Math.max(18, R*0.16); ctx.shadowOffsetY = R*0.07;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
+  const g = ctx.createRadialGradient(cx - R*0.35, cy - R*0.40, R*0.05, cx, cy, R*1.05);
+  g.addColorStop(0,'#3a3f46'); g.addColorStop(0.35,'#23262b'); g.addColorStop(0.72,'#141619'); g.addColorStop(1,'#07080a');
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();
+  for(let i = 0; i <= 96; i++){
+    const r = R * (0.375 + (i/96)*0.605), band = (i % 13 === 0);
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
+    ctx.strokeStyle = band ? 'rgba(255,255,255,.085)' : 'rgba(255,255,255,.035)';
+    ctx.lineWidth = band ? 1.2 : 0.85; ctx.stroke();
+  }
+  ctx.translate(cx, cy); ctx.rotate(S.angle);
+  for(const s of SCUFFS){
+    ctx.beginPath(); ctx.arc(0, 0, R*s.r, s.a0, s.a0 + s.len);
+    ctx.strokeStyle = 'rgba(255,255,255,' + s.alpha + ')'; ctx.lineWidth = s.w; ctx.stroke();
+  }
+  ctx.restore();
+  const LR = R * 0.335;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, LR, 0, TAU); ctx.clip();
+  ctx.translate(cx, cy); ctx.rotate(S.angle);
+  const lg = ctx.createLinearGradient(-LR,-LR,LR,LR);
+  lg.addColorStop(0,'#3b3730'); lg.addColorStop(0.5,'#6b5a3c'); lg.addColorStop(1,'#2b2a28');
+  ctx.fillStyle = lg; ctx.fillRect(-LR,-LR,LR*2,LR*2);
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, LR, 0, TAU); ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, Math.max(2.5, R*0.016), 0, TAU); ctx.fillStyle = '#0a0b0d'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1; ctx.stroke();
+}
+
+function drawWaveRing(cx, cy, R){
+  const peaks = S.peaks, N = 120, r0 = R*1.095, maxLen = R*0.085;
+  ctx.beginPath(); ctx.arc(cx, cy, r0, 0, TAU);
+  ctx.strokeStyle = peaks ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.stroke();
+  if(!peaks) return;
+  ctx.lineCap = 'round';
+  for(let i = 0; i < N; i++){
+    const a = -Math.PI/2 + (i/N)*TAU;
+    const v = peaks[Math.floor(i/N*peaks.length)] || 0;
+    const len = 2.2 + Math.pow(v, 0.72) * maxLen;
+    ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*(r0+5), cy+Math.sin(a)*(r0+5));
+    ctx.lineTo(cx+Math.cos(a)*(r0+5+len), cy+Math.sin(a)*(r0+5+len));
+    ctx.strokeStyle = 'rgba(230,180,85,' + (0.34 + v*0.5).toFixed(3) + ')'; ctx.lineWidth = 2.6; ctx.stroke();
+  }
+}
+
+function drawProgressRing(cx, cy, R){
+  if(S.phase !== 'uploading' && S.phase !== 'processing') return;
+  const rr = R*1.30;
+  ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.strokeStyle = 'rgba(255,255,255,.055)'; ctx.lineWidth = 3; ctx.stroke();
+  const p = Math.max(0.004, S.progress);
+  ctx.beginPath(); ctx.arc(cx, cy, rr, -Math.PI/2, -Math.PI/2 + TAU*p);
+  ctx.strokeStyle = 'rgba(230,180,85,.95)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+}
+
+function drawTonearm(cx, cy, R){
+  const px = cx + R*1.24, py = cy - R*0.86;
+  const d = Math.hypot(px-cx, py-cy), L = d*1.02;
+  let prog = 0;
+  if(S.phase === 'uploading' || S.phase === 'processing') prog = 0.03 + 0.05*S.progress;
+  else if(S.audio && S.audio.duration > 0) prog = Math.min(1, S.audio.currentTime/S.audio.duration);
+  prog = Math.max(0, Math.min(1, prog));
+  const r = R*(0.960 - 0.520*prog);
+  const dirPC = Math.atan2(cy-py, cx-px);
+  const cosG = Math.max(-1, Math.min(1, (d*d + L*L - r*r)/(2*d*L)));
+  const th = dirPC - Math.acos(cosG);
+  const ex = px + Math.cos(th)*L, ey = py + Math.sin(th)*L;
+  ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 9.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(px+3, py+5); ctx.lineTo(ex+3, ey+5); ctx.stroke(); ctx.restore();
+  const ag = ctx.createLinearGradient(px, py, ex, ey);
+  ag.addColorStop(0,'#9aa2ad'); ag.addColorStop(0.55,'#d7dde5'); ag.addColorStop(1,'#8d949e');
+  ctx.strokeStyle = ag; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.beginPath(); ctx.arc(px, py, R*0.048, 0, TAU);
+  const pg = ctx.createRadialGradient(px-R*0.018, py-R*0.018, 1, px, py, R*0.048);
+  pg.addColorStop(0,'#eef2f7'); pg.addColorStop(0.55,'#a6adb6'); pg.addColorStop(1,'#4a4f57');
+  ctx.fillStyle = pg; ctx.fill();
+}
+
+function render(){
+  const W = CW, H = CH;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const bg = ctx.createRadialGradient(W*0.42, H*0.40, H*0.05, W*0.5, H*0.5, Math.max(W,H)*0.85);
+  bg.addColorStop(0,'#191d24'); bg.addColorStop(0.55,'#0f1115'); bg.addColorStop(1,'#07080a');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+  const R = Math.min(W*0.205, H*0.305), cx = W*0.455, cy = H*0.505;
+  drawRecord(cx, cy, R); drawWaveRing(cx, cy, R); drawProgressRing(cx, cy, R); drawTonearm(cx, cy, R);
+  ctx.font = '500 12px -apple-system,"Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.textAlign = 'left';
+  let tag;
+  if(S.phase === 'done') tag = '完成 · 伴奏+人声已就绪';
+  else if(S.phase === 'processing') tag = '分离中 · ' + Math.round(S.progress*100) + '%';
+  else if(S.phase === 'uploading') tag = '上传中…';
+  else if(S.phase === 'ready') tag = '就绪 · 点击开始分离';
+  else if(S.phase === 'error') tag = '出错';
+  else tag = '待机 · 等待音频';
+  ctx.fillText(tag, 16, H - 14);
+}
+
+function tick(now){
+  const t = now/1000;
+  if(!S.lastT) S.lastT = t;
+  let dt = t - S.lastT; S.lastT = t;
+  if(dt > 0.1) dt = 0.1;
+  S.angle += S.spin * dt; if(S.angle > TAU) S.angle -= TAU;
+  if(S.audio && !S.audio.paused) syncSeek();
+  render(); requestAnimationFrame(tick);
+}
+
+async function checkHealth(){
+  const badge = $('engineBadge');
+  badge.textContent = '检测中…'; badge.className = 'badge';
+  try{
+    const res = await fetch('/api/health');
+    if(res.ok){ S.engineOnline = true; badge.textContent = '引擎在线'; badge.className = 'badge ok'; return true; }
+  }catch(e){}
+  S.engineOnline = false; badge.textContent = '引擎离线'; badge.className = 'badge warn';
+  return false;
+}
+
+function status(msg, cls){
+  const el = $('status'); el.textContent = msg || ''; el.className = 'status' + (cls ? ' ' + cls : '');
+}
+function setProgress(p){
+  S.progress = Math.max(0, Math.min(1, p));
+  const bar = $('bar'); bar.classList.add('on');
+  bar.firstElementChild.style.width = (S.progress*100).toFixed(1) + '%';
+}
+function hideProgress(){ $('bar').classList.remove('on'); $('bar').firstElementChild.style.width = '0%'; S.progress = 0; }
+function setPhase(p){
+  S.phase = p;
+  const map = { idle:'待机', ready:'就绪', uploading:'上传中', processing:'分离中', done:'完成', error:'出错' };
+  $('stateBadge').textContent = map[p] || p;
+  const busy = (p === 'uploading' || p === 'processing');
+  $('btnRun').disabled = busy || !S.file;
+  $('btnPick').disabled = busy; $('fmt').disabled = busy;
+  S.spin = busy ? 2.6 : (S.audio && !S.audio.paused ? 3.49 : 0.55);
+}
+
+function computePeaks(buffer, buckets){
+  const chs = [];
+  for(let c = 0; c < buffer.numberOfChannels; c++) chs.push(buffer.getChannelData(c));
+  const frames = buffer.length, step = Math.max(1, Math.floor(frames/buckets));
+  const out = new Float32Array(buckets);
+  for(let b = 0; b < buckets; b++){
+    const s = b*step, e = Math.min(frames, s+step); let m = 0;
+    for(let c = 0; c < chs.length; c++){
+      const d = chs[c];
+      for(let i = s; i < e; i += 2){ const v = d[i] < 0 ? -d[i] : d[i]; if(v > m) m = v; }
+    }
+    out[b] = m;
+  }
+  let mx = 0; for(let i = 0; i < buckets; i++) if(out[i] > mx) mx = out[i];
+  if(mx > 0.0001) for(let i = 0; i < buckets; i++) out[i] = out[i]/mx;
+  return out;
+}
+
+async function probePeaks(file){
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    const ac = new AC();
+    const buf = await file.arrayBuffer();
+    const decoded = await new Promise((res, rej) => {
+      const p = ac.decodeAudioData(buf.slice(0), res, rej);
+      if(p && typeof p.then === 'function') p.then(res).catch(rej);
+    });
+    const peaks = computePeaks(decoded, 168);
+    try{ ac.close(); }catch(e){}
+    return peaks;
+  }catch(e){ return null; }
+}
+
+async function pickFile(file){
+  if(!file) return;
+  resetOutput();
+  S.file = file;
+  $('fileName').textContent = file.name + ' · ' + fmtSize(file.size);
+  $('overlay').classList.add('hide');
+  status('已选择，正在读取音频信息…');
+  setPhase('ready'); setProgress(0);
+  S.peaks = await probePeaks(file);
+  status('就绪，点「▶ 开始分离」开始。');
+}
+
+function resetOutput(){
+  S.runToken++; S.taskId = null; S.peaks = null;
+  S.accompBlob = null; S.accompName = '';
+  S.vocalBlob = null; S.vocalName = '';
+  S.outputs = null;
+  if(S.audio){ S.audio.pause(); S.audio.src = ''; S.audio = null; }
+  $('btnDownloadAcc').disabled = true; $('btnDownloadVocal').disabled = true; $('btnDownloadVocal').style.display = 'none';
+  $('btnPlay').disabled = true; $('seek').disabled = true; $('seek').value = 0;
+  $('time').textContent = '0:00.0 / 0:00.0';
+  hideProgress();
+}
+
+async function run(){
+  if(!S.file) return;
+  const token = ++S.runToken;
+  if(!(await checkHealth())){ status('❌ 引擎离线，请重新启动程序。', 'err'); return; }
+  const myFile = S.file, fmt = $('fmt').value || 'wav';
+  try{
+    setPhase('uploading'); status('正在上传到本机引擎…'); setProgress(0.02);
+    const fd = new FormData();
+    fd.append('file', myFile, myFile.name);
+    fd.append('format', fmt);
+    const resp = await fetch('/api/separate', { method: 'POST', body: fd });
+    if(token !== S.runToken) return;
+    if(!resp.ok) throw new Error('UPLOAD:' + resp.status);
+    const data = await resp.json().catch(() => ({}));
+    const id = data.job_id || data.id || data.task_id;
+    if(!id) throw new Error('引擎未返回任务 ID');
+    S.taskId = id; setProgress(0.05); setPhase('processing');
+    status('AI 分离中，首次运行需加载模型…');
+    await poll(id, token);
+  }catch(err){
+    if(token !== S.runToken) return;
+    const msg = (err && err.message) || '未知错误';
+    status('❌ ' + (msg.indexOf('UPLOAD:') === 0 ? '上传失败' : '分离失败：' + msg), 'err');
+    S.phase = 'error'; $('stateBadge').textContent = '出错'; $('btnRun').disabled = false; $('btnPick').disabled = false; S.spin = 0.55;
+  }
+}
+
+async function poll(id, token){
+  const DONE = ['done','completed','finished','success','succeeded'];
+  const ERR = ['error','failed','failure','canceled','cancelled'];
+  while(true){
+    if(token !== S.runToken) return;
+    let data;
+    try{
+      const resp = await fetch('/api/status/' + encodeURIComponent(id));
+      if(!resp.ok){ if(resp.status === 404){ await sleep(500); continue; } throw new Error('STATUS:' + resp.status); }
+      data = await resp.json().catch(() => ({}));
+    }catch(err){
+      const m = (err && err.message) || '';
+      if(m.indexOf('STATUS:') === 0) throw new Error('查询进度失败');
+      await sleep(600); continue;
+    }
+    if(token !== S.runToken) return;
+    const st = String(data.status || data.state || '').toLowerCase();
+    setProgress(Math.max(0.05, normProgress(data.progress)));
+    if(data.message) status(String(data.message));
+    if(data.outputs) S.outputs = data.outputs;
+    if(ERR.indexOf(st) > -1 || data.error) throw new Error(data.error || data.message || ('错误状态：' + st));
+    if(DONE.indexOf(st) > -1 || data.finished === true || normProgress(data.progress) >= 1){ await finish(id, token); return; }
+    await sleep(800);
+  }
+}
+
+async function fetchBlob(url){
+  const resp = await fetch(url);
+  if(!resp.ok) throw new Error(String(resp.status));
+  return await resp.blob();
+}
+
+async function finish(id, token){
+  setProgress(1); status('分离完成，正在取回结果…');
+  const out = S.outputs || {};
+  // 伴奏
+  try{
+    const b = await fetchBlob('/api/download/' + encodeURIComponent(id) + '?stem=accompaniment');
+    if(token !== S.runToken) return;
+    if(!b || !b.size) throw new Error('伴奏为空');
+    S.accompBlob = b;
+    S.accompName = out.accompaniment || (S.file.name.replace(/\.[^.]+$/, '') + '_伴奏.' + ($('fmt').value === 'mp3' ? 'mp3' : 'wav'));
+  }catch(err){ throw new Error('获取伴奏失败'); }
+  // 人声
+  try{
+    const v = await fetchBlob('/api/download/' + encodeURIComponent(id) + '?stem=vocals');
+    if(token !== S.runToken) return;
+    if(v && v.size){
+      S.vocalBlob = v;
+      S.vocalName = out.vocals || (S.file.name.replace(/\.[^.]+$/, '') + '_人声.' + ($('fmt').value === 'mp3' ? 'mp3' : 'wav'));
+    }
+  }catch(e){ S.vocalBlob = null; }
+
+  const url = URL.createObjectURL(S.accompBlob);
+  const au = new Audio(); au.src = url; au.preload = 'metadata'; S.audio = au;
+  au.addEventListener('loadedmetadata', () => { if(S.audio === au && au.duration > 0) $('time').textContent = '0:00.0 / ' + fmtTime(au.duration); });
+
+  $('btnDownloadAcc').disabled = false; $('btnPlay').disabled = false; $('seek').disabled = false;
+  if(S.vocalBlob){ $('btnDownloadVocal').disabled = false; $('btnDownloadVocal').style.display = ''; }
+  setPhase('done');
+  status('✅ 完成：伴奏' + fmtSize(S.accompBlob.size) + ' + 人声' + (S.vocalBlob ? fmtSize(S.vocalBlob.size) : '—') + '，可下载或试听。', 'ok');
+}
+
+function syncSeek(){
+  const au = S.audio;
+  if(!au || !isFinite(au.duration) || !au.duration) return;
+  const p = au.currentTime/au.duration;
+  $('seek').value = Math.round(p*1000);
+  $('time').textContent = fmtTime(au.currentTime) + ' / ' + fmtTime(au.duration);
+}
+
+$('btnPlay').onclick = () => {
+  const au = S.audio; if(!au) return;
+  if(au.paused){ au.play().then(() => { $('btnPlay').textContent = '⏸ 暂停'; S.spin = 3.49; }).catch(e => status('播放失败：' + e.message, 'err')); }
+  else { au.pause(); $('btnPlay').textContent = '▶ 试听'; S.spin = 0.55; }
+};
+$('seek').oninput = e => {
+  const au = S.audio; if(!au || !isFinite(au.duration)) return;
+  au.currentTime = (e.target.value/1000)*au.duration;
+  $('time').textContent = fmtTime(au.currentTime) + ' / ' + fmtTime(au.duration);
+};
+
+function doDownload(blob, name){
+  if(!blob) return;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name || 'audio';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 20000);
+  status('✅ 已开始下载：' + name, 'ok');
+}
+$('btnDownloadAcc').onclick = () => doDownload(S.accompBlob, S.accompName);
+$('btnDownloadVocal').onclick = () => doDownload(S.vocalBlob, S.vocalName);
+
+$('btnPick').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) pickFile(f); };
+$('btnClear').onclick = () => {
+  resetOutput(); S.file = null; $('fileName').textContent = '未选择文件';
+  $('overlay').classList.remove('hide'); setPhase('idle'); status('等待选择文件…');
+};
+$('btnRun').onclick = () => { if(S.file) run(); };
+
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1){ dragDepth++; document.body.classList.add('dragging'); } });
+window.addEventListener('dragover', e => { e.preventDefault(); });
+window.addEventListener('dragleave', () => { if(--dragDepth <= 0){ dragDepth = 0; document.body.classList.remove('dragging'); } });
+window.addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+  if(S.phase === 'uploading' || S.phase === 'processing') return;
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f) pickFile(f);
+});
+
+resizeCanvas(); setPhase('idle'); checkHealth();
+setInterval(checkHealth, 8000);
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

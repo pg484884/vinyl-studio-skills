@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>爆款视频封面工坊 · 离线无水印高清排版</title>
+<style>
+:root{
+  --bg:#101216;--panel:#171a1f;--card:#1e2229;--line:#2c323b;
+  --text:#e9ebef;--muted:#98a1ae;--accent:#e6b455;--blue:#4fa3e3;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13.5px;line-height:1.5;
+}
+button,select,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+.app{display:flex;min-height:100vh}
+.panel{
+  width:360px;flex:0 0 360px;background:var(--panel);border-right:1px solid var(--line);
+  padding:16px 18px 30px;overflow-y:auto;max-height:100vh;position:sticky;top:0;
+}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.dot{
+  width:24px;height:24px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#3a3f47 0 22%,#15171b 23% 100%);
+  box-shadow:0 0 0 1px #3d444e;
+}
+h1{font-size:16px;margin:0;font-weight:650}
+.sub{color:var(--muted);font-size:12px;margin:0 0 14px}
+.group{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:11px}
+.group h2{font-size:11.5px;margin:0 0 9px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.row:last-child{margin-bottom:0}
+.row label{flex:0 0 76px;color:var(--muted);font-size:12.5px}
+.row input[type=text],.row textarea,.row select{
+  flex:1;background:#12151a;border:1px solid var(--line);border-radius:7px;padding:6px 8px;outline:none;
+}
+.row textarea{min-height:58px;resize:vertical}
+.row input[type=range]{flex:1;accent-color:var(--accent)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:#252a33;border:1px solid var(--line);border-radius:8px;
+  padding:8px 12px;cursor:pointer;font-weight:500;transition:.15s;
+}
+.btn:hover{background:#2e343e;border-color:#424a57}
+.btn.primary{background:linear-gradient(180deg,#f0c169,#dfa93f);color:#221a06;border-color:#c9962f;font-weight:650}
+.btn.block{width:100%}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.drop{
+  border:1px dashed var(--line);border-radius:8px;padding:9px;text-align:center;
+  background:#14171c;color:var(--muted);font-size:12px;cursor:pointer;
+}
+.drop.over{border-color:var(--accent);color:var(--text)}
+.chk{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px}
+.chk input{accent-color:var(--accent);width:15px;height:15px}
+.stage{
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;gap:12px;background:#0b0d10;
+}
+.canvas-box{
+  display:flex;align-items:center;justify-content:center;width:100%;height:calc(100vh - 96px);
+}
+#cv{
+  max-width:100%;max-height:100%;border-radius:10px;border:1px solid var(--line);
+  box-shadow:0 20px 60px rgba(0,0,0,.65);background:#15181e;
+}
+.hint{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <div class="brand"><div class="dot"></div><h1>爆款视频封面工坊</h1></div>
+    <p class="sub">6套高点击模板 · 防遮挡安全区 · 无水印原图导出</p>
+
+    <div class="group">
+      <h2>1. 平台尺寸与风格</h2>
+      <div class="row">
+        <label>画幅比例</label>
+        <select id="ratio">
+          <option value="16:9">16:9 B站横屏 (1920×1080)</option>
+          <option value="9:16">9:16 抖音/快手竖屏 (1080×1920)</option>
+          <option value="3:4">3:4 小红书封面 (1080×1440)</option>
+          <option value="1:1">1:1 播客/黑胶方图 (1080×1080)</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>视觉风格</label>
+        <select id="style">
+          <option value="bilibili-gold">B站硬核黑金</option>
+          <option value="douyin-pop">抖音黄白强对比</option>
+          <option value="xhs-minimal">小红书极简杂志</option>
+          <option value="tech-neon">霓虹科技深蓝</option>
+          <option value="vinyl-podcast">音乐播客黑胶</option>
+          <option value="alert-red">避坑警示红黑</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>2. 爆款文案（用 [词] 自动高亮）</h2>
+      <div class="row"><label>角标标签</label><input id="badge" type="text" value="2026实测" /></div>
+      <div class="row"><label>主标题</label><textarea id="title">别再瞎剪了！&#10;[3分钟]搞定爆款封面</textarea></div>
+      <div class="row"><label>副标题</label><input id="subtitle" type="text" value="抖音/B站防遮挡安全区 · 离线高清直出" /></div>
+      <div class="row"><label>底部水印</label><input id="author" type="text" value="@效率工坊" /></div>
+    </div>
+
+    <div class="group">
+      <h2>3. 背景图与布局微调</h2>
+      <div id="dropZone" class="drop">点击或拖入背景图 / 视频截图（可选）</div>
+      <input id="bgInput" type="file" accept="image/*" hidden />
+      <div class="row" style="margin-top:8px"><label>字号缩放</label><input id="fontScale" type="range" min="0.7" max="1.45" step="0.05" value="1" /></div>
+      <div class="row"><label>垂直位置</label><input id="yOffset" type="range" min="-28" max="28" step="1" value="0" /></div>
+      <div class="row"><label>背景暗角</label><input id="dimVal" type="range" min="0.1" max="0.92" step="0.04" value="0.58" /></div>
+      <div class="row"><label>背景模糊</label><input id="blurVal" type="range" min="0" max="24" step="1" value="2" /></div>
+      <label class="chk" style="margin-top:6px"><input id="safeGuide" type="checkbox" checked /> 显示平台防遮挡安全区参考线（导出自动隐藏）</label>
+    </div>
+
+    <div class="group">
+      <h2>4. 导出高清成品（无水印）</h2>
+      <div class="btn-grid">
+        <button id="expPng" class="btn primary">导出高清 PNG</button>
+        <button id="expJpg" class="btn">导出轻量 JPG</button>
+      </div>
+      <button id="clearBg" class="btn block" style="margin-top:8px;font-size:12px">清除背景图（用纯风格底纹）</button>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="canvas-box"><canvas id="cv"></canvas></div>
+    <div class="hint" id="metaInfo">当前画布：1920 × 1080 | 提示：标题里用 [方括号] 包裹重点词可自动加醒目高亮底色</div>
+  </main>
+</div>
+
+<script>
+const RATIOS = {
+  "16:9": [1920, 1080],
+  "9:16": [1080, 1920],
+  "3:4": [1080, 1440],
+  "1:1": [1080, 1080],
+};
+
+const STYLES = {
+  "bilibili-gold": { bg1:"#13161d", bg2:"#221b10", title:"#ffffff", hiBg:"#e6b455", hiTxt:"#181207", sub:"#d4dae3", badgeBg:"#e6b455", badgeTxt:"#181207", accent:"#e6b455" },
+  "douyin-pop":    { bg1:"#121318", bg2:"#1e2330", title:"#ffffff", hiBg:"#ffe031", hiTxt:"#111111", sub:"#f1f4f8", badgeBg:"#ff3b5c", badgeTxt:"#ffffff", accent:"#ffe031" },
+  "xhs-minimal":   { bg1:"#f5f1ea", bg2:"#e6dfd3", title:"#1c1b18", hiBg:"#1c1b18", hiTxt:"#f9f6ef", sub:"#5c564e", badgeBg:"#d9534f", badgeTxt:"#ffffff", accent:"#b8925a", light:true },
+  "tech-neon":     { bg1:"#07111e", bg2:"#0e2744", title:"#f4f8ff", hiBg:"#38bdf8", hiTxt:"#061322", sub:"#9bc7f0", badgeBg:"#38bdf8", badgeTxt:"#061322", accent:"#38bdf8" },
+  "vinyl-podcast": { bg1:"#111215", bg2:"#1b1c20", title:"#f4efe6", hiBg:"#d99b43", hiTxt:"#17130c", sub:"#bdb4a6", badgeBg:"#2c313a", badgeTxt:"#e6b455", accent:"#d99b43", vinyl:true },
+  "alert-red":     { bg1:"#180b0d", bg2:"#340f14", title:"#ffffff", hiBg:"#ef4444", hiTxt:"#ffffff", sub:"#ffd2d2", badgeBg:"#facc15", badgeTxt:"#1a1204", accent:"#ef4444" },
+};
+
+let bgImg = null;
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+
+function parseSegments(line){
+  const segs = [];
+  const re = /\[([^\]]+)\]/g;
+  let last = 0, m;
+  while((m = re.exec(line)) !== null){
+    if(m.index > last) segs.push({ text: line.slice(last, m.index), hi: false });
+    segs.push({ text: m[1], hi: true });
+    last = re.lastIndex;
+  }
+  if(last < line.length) segs.push({ text: line.slice(last), hi: false });
+  return segs.length ? segs : [{ text: line, hi: false }];
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+
+function drawCover(showGuides){
+  const ratioKey = document.getElementById("ratio").value;
+  const styleKey = document.getElementById("style").value;
+  const [W, H] = RATIOS[ratioKey];
+  const st = STYLES[styleKey];
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+
+  // 1. 背景渐变或底纹
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, st.bg1);
+  g.addColorStop(1, st.bg2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  if(bgImg){
+    ctx.save();
+    const blur = Number(document.getElementById("blurVal").value) || 0;
+    if(blur > 0) ctx.filter = `blur(${blur}px)`;
+    const scale = Math.max(W / bgImg.width, H / bgImg.height) * 1.04;
+    const dw = bgImg.width * scale, dh = bgImg.height * scale;
+    ctx.drawImage(bgImg, (W - dw)/2, (H - dh)/2, dw, dh);
+    ctx.restore();
+
+    const dim = Number(document.getElementById("dimVal").value);
+    ctx.fillStyle = st.light ? `rgba(248,244,236,${dim*0.75})` : `rgba(8,10,14,${dim})`;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    // 装饰纹理网格 / 唱片纹
+    ctx.save();
+    ctx.strokeStyle = st.light ? "rgba(0,0,0,0.04)" : "rgba(255,255,255,0.035)";
+    ctx.lineWidth = 2;
+    if(st.vinyl){
+      for(let r=180; r<Math.max(W,H)*0.75; r+=34){
+        ctx.beginPath(); ctx.arc(W*0.78, H*0.52, r, 0, Math.PI*2); ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(230,180,85,0.12)";
+      ctx.beginPath(); ctx.arc(W*0.78, H*0.52, 130, 0, Math.PI*2); ctx.fill();
+    } else {
+      for(let x=0; x<W; x+=90){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+      for(let y=0; y<H; y+=90){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+
+  // 边框饰条
+  ctx.strokeStyle = st.accent;
+  ctx.globalAlpha = 0.25;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(28, 28, W-56, H-56);
+  ctx.globalAlpha = 1;
+
+  const padX = Math.round(W * 0.085);
+  const fScale = Number(document.getElementById("fontScale").value) || 1;
+  const yOff = (Number(document.getElementById("yOffset").value) || 0) / 100 * H;
+  const baseFont = Math.round(Math.min(W, H) * 0.095 * fScale);
+  const lines = (document.getElementById("title").value || "").split(/\r?\n/).filter(Boolean);
+  const lineH = Math.round(baseFont * 1.32);
+
+  // 角标
+  const badge = document.getElementById("badge").value.trim();
+  const blockH = lines.length * lineH + (document.getElementById("subtitle").value.trim() ? baseFont * 0.85 : 0);
+  let startY = Math.round((H - blockH) / 2 + yOff + baseFont * 0.45);
+  if(ratioKey === "9:16") startY = Math.round(H * 0.34 + yOff);
+
+  if(badge){
+    const bFont = Math.max(26, Math.round(baseFont * 0.36));
+    ctx.font = `700 ${bFont}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    const bw = ctx.measureText(badge).width + bFont * 1.4;
+    const bh = Math.round(bFont * 1.65);
+    const bx = padX, by = startY - baseFont - bh * 0.6;
+    ctx.fillStyle = st.badgeBg;
+    roundRect(ctx, bx, by, bw, bh, 12);
+    ctx.fill();
+    ctx.fillStyle = st.badgeTxt;
+    ctx.textBaseline = "middle";
+    ctx.fillText(badge, bx + bFont * 0.7, by + bh / 2 + 1);
+  }
+
+  // 主标题逐行绘制 + 高亮块
+  ctx.font = `900 ${baseFont}px "PingFang SC","Microsoft YaHei",sans-serif`;
+  ctx.textBaseline = "middle";
+  lines.forEach((ln, idx)=>{
+    const y = startY + idx * lineH;
+    let x = padX;
+    const segs = parseSegments(ln);
+    for(const seg of segs){
+      const tw = ctx.measureText(seg.text).width;
+      if(seg.hi){
+        const px = 14, py = Math.round(baseFont * 0.14);
+        ctx.fillStyle = st.hiBg;
+        roundRect(ctx, x - 4, y - baseFont/2 - py/2, tw + px*2, baseFont + py, 14);
+        ctx.fill();
+        ctx.fillStyle = st.hiTxt;
+        ctx.fillText(seg.text, x + px - 4, y + 2);
+        x += tw + px*2 + 8;
+      } else {
+        if(!st.light){
+          ctx.lineWidth = Math.max(6, Math.round(baseFont * 0.1));
+          ctx.strokeStyle = "rgba(0,0,0,0.65)";
+          ctx.strokeText(seg.text, x, y);
+        }
+        ctx.fillStyle = st.title;
+        ctx.fillText(seg.text, x, y);
+        x += tw + 4;
+      }
+    }
+  });
+
+  // 副标题
+  const sub = document.getElementById("subtitle").value.trim();
+  if(sub){
+    const subFont = Math.max(24, Math.round(baseFont * 0.4));
+    ctx.font = `600 ${subFont}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.fillStyle = st.sub;
+    ctx.fillText(sub, padX, startY + lines.length * lineH + Math.round(subFont * 0.45));
+  }
+
+  // 底部作者水印
+  const author = document.getElementById("author").value.trim();
+  if(author){
+    const aFont = Math.max(22, Math.round(Math.min(W,H) * 0.028));
+    ctx.font = `600 ${aFont}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.fillStyle = st.sub;
+    ctx.globalAlpha = 0.78;
+    ctx.fillText(author, padX, H - 72);
+    ctx.globalAlpha = 1;
+  }
+
+  // 平台防遮挡安全区参考线（导出时不绘制）
+  if(showGuides && document.getElementById("safeGuide").checked){
+    ctx.save();
+    ctx.setLineDash([12, 10]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(255, 92, 92, 0.75)";
+    ctx.fillStyle = "rgba(255, 92, 92, 0.14)";
+    ctx.font = "600 24px sans-serif";
+    if(ratioKey === "9:16"){
+      ctx.fillRect(W - 180, H * 0.42, 180, H * 0.42);
+      ctx.strokeRect(W - 180, H * 0.42, 180, H * 0.42);
+      ctx.fillRect(0, H * 0.80, W, H * 0.20);
+      ctx.strokeRect(0, H * 0.80, W, H * 0.20);
+      ctx.fillStyle = "#ff8585";
+      ctx.fillText("抖音右侧互动按钮遮挡区", W - 470, H * 0.40);
+      ctx.fillText("抖音底部标题文案遮挡区（文字尽量放上方）", 48, H * 0.78);
+    } else if(ratioKey === "16:9"){
+      ctx.fillRect(W - 260, H - 120, 260, 120);
+      ctx.strokeRect(W - 260, H - 120, 260, 120);
+      ctx.fillStyle = "#ff8585";
+      ctx.fillText("B站右下角时长角标区", W - 300, H - 138);
+    }
+    ctx.restore();
+  }
+
+  document.getElementById("metaInfo").textContent =
+    `当前画布：${W} × ${H} | 提示：标题里用 [方括号] 包裹重点词可自动加醒目高亮底色`;
+}
+
+// URL query 参数预填支持（AI 一句话直通）
+const q = new URLSearchParams(location.search);
+if(q.get("title")) document.getElementById("title").value = q.get("title").replace(/\\n/g, "\n");
+if(q.get("subtitle")) document.getElementById("subtitle").value = q.get("subtitle");
+if(q.get("badge")) document.getElementById("badge").value = q.get("badge");
+if(q.get("author")) document.getElementById("author").value = q.get("author");
+if(q.get("ratio") && RATIOS[q.get("ratio")]) document.getElementById("ratio").value = q.get("ratio");
+if(q.get("style") && STYLES[q.get("style")]) document.getElementById("style").value = q.get("style");
+
+["ratio","style","badge","title","subtitle","author","fontScale","yOffset","dimVal","blurVal","safeGuide"].forEach(id=>{
+  document.getElementById(id).addEventListener("input", ()=>drawCover(true));
+});
+
+const dz = document.getElementById("dropZone"), bi = document.getElementById("bgInput");
+const loadFile = f => {
+  const r = new FileReader();
+  r.onload = () => { const img = new Image(); img.onload = () => { bgImg = img; drawCover(true); }; img.src = r.result; };
+  r.readAsDataURL(f);
+};
+dz.onclick = () => bi.click();
+dz.ondragover = e => { e.preventDefault(); dz.classList.add("over"); };
+dz.ondragleave = () => dz.classList.remove("over");
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); };
+bi.onchange = () => { if(bi.files[0]) loadFile(bi.files[0]); };
+document.getElementById("clearBg").onclick = () => { bgImg = null; drawCover(true); };
+
+function exportImg(mime, ext){
+  drawCover(false);
+  const a = document.createElement("a");
+  a.href = cv.toDataURL(mime, 0.94);
+  a.download = `cover_${document.getElementById("ratio").value.replace(":","x")}_${Date.now()}.${ext}`;
+  a.click();
+  drawCover(true);
+}
+document.getElementById("expPng").onclick = () => exportImg("image/png", "png");
+document.getElementById("expJpg").onclick = () => exportImg("image/jpeg", "jpg");
+
+drawCover(true);
+</script>
+</body>
+</html>

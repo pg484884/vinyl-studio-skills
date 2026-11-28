@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>爆款三秒开场拆解编导台</title>
+<style>
+:root{--bg:#101216;--panel:#171a1f;--card:#1e2229;--line:#2c323b;--text:#e9ebef;--muted:#98a1ae;--accent:#e6b455;--ok:#5ac47f;--danger:#e2605f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding:22px}
+h1{margin:0 0 4px;font-size:20px}.sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+textarea{width:100%;min-height:220px;background:#12151a;border:1px solid var(--line);border-radius:9px;padding:12px;color:var(--text);font-family:inherit;resize:vertical}
+textarea:focus{outline:none;border-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{background:#252a33;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 13px;cursor:pointer;font-weight:500}
+.btn.primary{background:linear-gradient(180deg,#f0c169,#dfa93f);color:#221a06;border-color:#c9962f;font-weight:700}
+.score-row{display:flex;align-items:baseline;gap:14px;margin-bottom:12px}
+.score{font-size:44px;font-weight:800;color:var(--accent);line-height:1}
+.badge{padding:3px 10px;border-radius:999px;font-size:12px;background:#232830;border:1px solid var(--line)}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;background:#1e3325;color:#7fdc9f;font-size:12px;margin:2px 4px 2px 0}
+.warn{background:#3a2224;border:1px solid #5c3134;color:#f5a3a3;padding:8px 10px;border-radius:8px;margin-bottom:8px;font-size:13px}
+.tip{background:#19202a;border:1px solid #2b3a4f;color:#a5ccf5;padding:8px 10px;border-radius:8px;margin-bottom:8px;font-size:13px}
+.tpl-list{display:grid;gap:8px;margin-top:10px}
+.tpl{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;font-size:13px}
+.tpl:hover{border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>爆款短视频三秒开场拆解编导台</h1>
+  <p class="sub">粘贴口播文案或拖入 .srt 字幕，秒出黄金 3 秒诊断、避坑红牌检测与 5 步复刻分镜表（全程离线）</p>
+  <div class="grid">
+    <div class="box">
+      <textarea id="txt" placeholder="粘贴参考视频口播文案，或把 .srt 文件拖到这里...">哈喽大家好，欢迎来到我的频道，今天我来给大家介绍一下怎么做视频字幕。</textarea>
+      <div class="btns">
+        <button class="btn primary" id="runBtn">立即诊断评分</button>
+        <button class="btn" id="goodDemo">填入高分爆款示例</button>
+        <button class="btn" id="expMd">导出 5 步复刻分镜 Markdown</button>
+      </div>
+      <div style="margin-top:14px;color:var(--muted);font-size:12.5px">点击直接套用 8 大爆款开头模板：</div>
+      <div class="tpl-list" id="tpls"></div>
+    </div>
+    <div class="box">
+      <div class="score-row">
+        <div class="score" id="scTxt">--</div>
+        <div><div>综合评级：<span class="badge" id="gradeTxt">-</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px" id="slice3s">黄金3秒截取：-</div></div>
+      </div>
+      <div id="openersBox" style="margin-bottom:12px"></div>
+      <div id="warnsBox"></div>
+      <div id="tipsBox"></div>
+    </div>
+  </div>
+</div>
+<script>
+const OPENERS = [
+  ["反常识冲突", /(千万别|别再|其实.*错了|90%的人|真相|越.*越|竟然)/],
+  ["痛点直击", /(为什么你|总是|没流量|亏了|踩坑|掉粉)/],
+  ["数字结果承诺", /(\d+\s*(?:分钟|秒|步|个|招|倍|%|万|块|元)|只需|一键)/],
+  ["悬念提问", /([？?]|到底|凭什么|为什么)/],
+  ["对比反差", /(以前.*现在|别人.*你|花了.*只花)/],
+  ["权威背书", /(实测|亲测|拆解了\d+|源码)/],
+  ["紧急避坑", /(避坑|警惕|小心|立刻|马上)/],
+  ["情绪共鸣", /(崩溃|终于|救命|绝了|熬夜)/],
+];
+const BADS = [
+  ["寒暄客套", /^(?:哈喽|hello|hi|嗨)?\s*(?:大家好|各位好|家人们好|朋友们好)/i, -28, "前1.5秒严禁寒暄问好，直接抛冲突结论！"],
+  ["自我介绍", /(?:我是|欢迎来到|欢迎收看|关注我|今天我来给?大家)/i, -24, "去掉“欢迎来到/今天我来介绍”，身份放到屏幕角标。"],
+  ["废话铺垫", /^(?:呃+|啊+|嗯+|那么|首先|废话不多说)/i, -18, "删掉口播气口与过渡废话，第一字直接进主题。"],
+];
+const TEMPLATES = [
+  "别再傻傻手打字幕了！3分钟搞定剪映自动对齐",
+  "90%的新手都发错时间了，难怪你的视频总卡500播放",
+  "花3000块外包不如用这个离线工具，10秒分离纯伴奏",
+  "为什么同样拍口播别人条条十万赞？秘密全在开头这3秒",
+];
+
+function scoreNow(){
+  const raw = document.getElementById("txt").value.trim();
+  const s3 = (raw.split(/[。！？!\?\n]+/)[0] || raw).slice(0, 22);
+  const len = s3.replace(/[^\w\u4e00-\u9fff]/g,"").length;
+  let sc = 52;
+  const warns=[], tips=[], hits=[];
+  if(len>=10 && len<=20) sc+=18;
+  else if(len>=6 && len<=28){ sc+=8; warns.push(`前3秒有效字数 ${len} 字，黄金区为 10~20 字`); }
+  else { sc-=10; warns.push(`前3秒有效字数 ${len} 字，过长或过短易导致划走`); }
+
+  OPENERS.forEach(([n,re])=>{ if(re.test(s3)) hits.push(n); });
+  if(hits.length) sc += Math.min(28, 12 + (hits.length-1)*8);
+  else tips.push("建议前3秒加入「数字结果」「反常识否定」或「痛点问句」开场。");
+
+  BADS.forEach(([n,re,pen,fix])=>{ if(re.test(s3)){ sc+=pen; warns.push(`命中掉粉开场【${n}】`); tips.push(fix); } });
+  sc = Math.max(0, Math.min(100, sc));
+  const grade = sc>=88?"S":sc>=75?"A":sc>=60?"B":"C";
+
+  document.getElementById("scTxt").textContent = sc;
+  document.getElementById("gradeTxt").textContent = grade + " 级";
+  document.getElementById("slice3s").textContent = `黄金3秒：${s3}（${len}字）`;
+  document.getElementById("openersBox").innerHTML = hits.length ? hits.map(h=>`<span class="tag">✓ ${h}</span>`).join("") : '<span style="color:#e2605f;font-size:13px">暂未命中强开场模式</span>';
+  document.getElementById("warnsBox").innerHTML = warns.map(w=>`<div class="warn">⚠ ${w}</div>`).join("");
+  document.getElementById("tipsBox").innerHTML = (tips.length?tips:["开场节奏紧实有张力，可以直接进棚录制！"]).map(t=>`<div class="tip">💡 ${t}</div>`).join("");
+  return {sc, grade, s3, hits, raw};
+}
+
+document.getElementById("tpls").innerHTML = TEMPLATES.map(t=>`<div class="tpl">${t}</div>`).join("");
+document.querySelectorAll(".tpl").forEach(el=>el.addEventListener("click",()=>{
+  const cur = document.getElementById("txt").value.split("\n").slice(1).join("\n");
+  document.getElementById("txt").value = el.textContent + (cur ? "\n"+cur : "\n第一点非常关键...");
+  scoreNow();
+}));
+
+const ta = document.getElementById("txt");
+ta.addEventListener("dragover", e => e.preventDefault());
+ta.addEventListener("drop", e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if(f) f.text().then(t=>{
+    ta.value = t.replace(/^\d+\s*$/gm,"").replace(/\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->.*/g,"").replace(/\n{2,}/g,"\n").trim();
+    scoreNow();
+  });
+});
+
+document.getElementById("runBtn").addEventListener("click", scoreNow);
+document.getElementById("goodDemo").addEventListener("click", ()=>{
+  ta.value = "别再花冤枉钱找外包剪辑了！\n其实你只需要3分钟，就能用本地离线工具批量出双语字幕。\n第一点把视频拖进面板，第二点自动去水词，最后直接导入剪映对齐！\n觉得有用记得点赞收藏防走丢。";
+  scoreNow();
+});
+document.getElementById("expMd").addEventListener("click", ()=>{
+  const r = scoreNow();
+  const md = `# 短视频五步复刻分镜表\n\n- 开场评分：${r.sc}/100 (${r.grade})\n- 黄金3秒：${r.s3}\n\n| 时间段 | 画面 | 台词 | 花字 | 音效 |\n|---|---|---|---|---|\n| 0-3s | 强反差特写 | ${r.s3} | 醒目黄字 | 重低音 |\n| 3-15s | 痛点演示 | 展示常见错误做法 | 红字避坑 | 划过音 |\n| 15-40s | 解法步骤123 | 拆解核心实操流程 | 步骤卡片 | 节奏BGM |\n| 40-45s | 结果+互动 | 对比效果+引导收藏 | 行动指令 | 定格音 |\n`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([md],{type:"text/markdown;charset=utf-8"}));
+  a.download = "分镜复刻方案.md";
+  a.click();
+});
+scoreNow();
+</script>
+</body>
+</html>

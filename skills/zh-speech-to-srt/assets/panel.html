@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>字幕工厂 · 中文语音转 SRT</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171a1f'/%3E%3Crect x='8' y='16' width='3' height='6' rx='1.5' fill='%23e6b455' opacity='.7'/%3E%3Crect x='13' y='11' width='3' height='11' rx='1.5' fill='%23e6b455'/%3E%3Crect x='18' y='14' width='3' height='8' rx='1.5' fill='%23e6b455' opacity='.85'/%3E%3Crect x='23' y='18' width='3' height='4' rx='1.5' fill='%23e6b455' opacity='.5'/%3E%3C/svg%3E" />
+<style>
+/* ==========================================================================
+   配色与控件风格沿用「黑胶唱片动画」面板：深灰底 + 金色主按钮 + 340px 左栏
+   ========================================================================== */
+:root{
+  --bg:#101216;
+  --panel:#171a1f;
+  --card:#1e2229;
+  --line:#2c323b;
+  --text:#e9ebef;
+  --muted:#98a1ae;
+  --accent:#e6b455;
+  --blue:#4fa3e3;
+  --danger:#e2605f;
+  --ok:#5ac47f;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+button,select,input{font-family:inherit;font-size:inherit;color:inherit}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#333a45;border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:#414a57}
+::-webkit-scrollbar-track{background:transparent}
+
+.app{display:flex;height:100vh}
+
+/* ---------------- 左侧控制栏 ---------------- */
+.panel{
+  width:340px;flex:0 0 340px;background:var(--panel);
+  border-right:1px solid var(--line);padding:18px 18px 22px;
+  overflow-y:auto;height:100vh;display:flex;flex-direction:column;
+}
+.panel-foot{
+  margin-top:auto;padding-top:14px;border-top:1px solid #242a32;
+  font-size:11.5px;line-height:1.65;color:var(--muted);
+}
+.panel-foot b{color:var(--text);font-weight:600}
+.panel-foot .k{color:var(--accent)}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.brand .logo{
+  width:28px;height:28px;flex:0 0 28px;border-radius:8px;
+  background:linear-gradient(160deg,#2a2f38,#14171b);
+  border:1px solid #3a424e;display:flex;align-items:flex-end;justify-content:center;
+  gap:2px;padding-bottom:7px;
+}
+.brand .logo i{display:block;width:2.5px;border-radius:2px;background:var(--accent)}
+.brand .logo i:nth-child(1){height:6px;opacity:.65}
+.brand .logo i:nth-child(2){height:11px}
+.brand .logo i:nth-child(3){height:8px;opacity:.8}
+.brand .logo i:nth-child(4){height:4px;opacity:.5}
+h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.3px}
+.sub{color:var(--muted);font-size:12px;margin:0 0 18px}
+
+.group{
+  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:13px 13px 15px;margin-bottom:14px;
+}
+.group > h2{
+  font-size:12px;margin:0 0 11px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:1px;
+}
+.row{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.row > label{flex:0 0 74px;color:var(--muted);font-size:13px}
+.row .ctrl{flex:1;min-width:0}
+.hint{color:var(--muted);font-size:11.5px;line-height:1.5;margin:8px 0 0}
+.hint b{color:var(--text);font-weight:600}
+
+select,input[type=number],input[type=text]{
+  width:100%;background:#12151a;border:1px solid var(--line);border-radius:7px;
+  padding:7px 9px;outline:none;transition:border-color .15s;
+}
+select:focus,input:focus{border-color:var(--blue)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:#252a33;border:1px solid var(--line);border-radius:8px;
+  padding:8px 14px;cursor:pointer;transition:.15s;user-select:none;font-weight:500;
+  white-space:nowrap;
+}
+.btn:hover:not(:disabled){background:#2e343e;border-color:#3d4550}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,#f0c169,#dfa93f);color:#221a06;border-color:#c9962f;font-weight:650}
+.btn.primary:hover:not(:disabled){background:linear-gradient(180deg,#f7cd7e,#e8b44b)}
+.btn.danger{background:#3a2224;border-color:#5c3134;color:#f0a5a5}
+.btn.danger:hover:not(:disabled){background:#4a2a2c}
+.btn.block{width:100%}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:6px}
+.btn svg{width:14px;height:14px;flex:0 0 14px}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn{flex:1}
+
+.chk{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:13px;color:var(--text)}
+.chk input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+.chk + .chk{margin-top:9px}
+.chk small{color:var(--muted);font-size:11.5px}
+/* 「自动断句」开关：夹在模型与两个数字框之间，勾上时数字框置灰由 JS 加 disabled */
+.chk.auto-chk{margin:0 0 10px;white-space:nowrap}
+.chk.auto-chk b{color:var(--accent);font-weight:650}
+.ctrl input:disabled{opacity:.42;cursor:not-allowed;background:#0e1115;color:#8a929d}
+
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+
+/* 文件列表 */
+.filelist{display:flex;flex-direction:column;gap:6px;max-height:168px;overflow-y:auto;margin-top:10px}
+.filelist:empty::after{
+  content:"还没有选择文件";display:block;text-align:center;color:#5c6674;
+  font-size:12px;padding:14px 0;border:1px dashed #262c34;border-radius:7px;
+}
+.fileitem{
+  display:flex;align-items:center;gap:8px;background:#14171c;border:1px solid #262c34;
+  border-radius:7px;padding:6px 8px;font-size:12px;
+}
+.fileitem .ico{width:14px;height:14px;flex:0 0 14px;color:var(--blue)}
+.fileitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fileitem .x{
+  width:18px;height:18px;flex:0 0 18px;border:none;background:transparent;color:#6b7480;
+  cursor:pointer;border-radius:4px;line-height:1;font-size:15px;
+}
+.fileitem .x:hover{background:#2a3038;color:#dfe4ea}
+
+/* 进度 */
+.bar{height:6px;background:#12151a;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--accent));transition:width .12s linear}
+.status{font-size:12px;color:var(--muted);margin-top:9px;min-height:17px;word-break:break-all}
+.status.err{color:var(--danger)}
+.status.ok{color:var(--ok)}
+
+/* ---------------- 右侧工作区 ---------------- */
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;padding:18px 20px 20px;height:100vh;overflow:hidden}
+.stage-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.stage-head h3{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px}
+.badges{display:flex;align-items:center;gap:8px}
+.badge{
+  display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600;
+  background:#20303c;color:#7fc4ee;border:1px solid #2e4658;
+}
+.badge.warn{background:#3a2f1c;color:#e0b96a;border-color:#54441f}
+.badge.ok{background:#1e3327;color:#8ad6a6;border-color:#2c4c37}
+
+.dropzone{
+  border:1.5px dashed #333b46;border-radius:12px;background:
+    radial-gradient(circle at 50% 0%,rgba(230,180,85,.05),transparent 60%),#14171c;
+  padding:26px 20px;text-align:center;transition:.18s;cursor:pointer;flex:0 0 auto;
+}
+.dropzone:hover{border-color:#4a5563;background:#161a20}
+.dropzone.drag{border-color:var(--accent);background:rgba(230,180,85,.07);transform:scale(1.005)}
+.dropzone .big{font-size:15px;font-weight:600;margin:6px 0 4px}
+.dropzone .small{font-size:12px;color:var(--muted)}
+.dropzone svg{width:26px;height:26px;color:var(--accent);opacity:.9}
+
+.nowrap-row{display:flex;gap:12px;margin-top:14px;flex:1;min-height:0}
+
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+}
+.card > header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted);
+  flex:0 0 auto;
+}
+.card > header b{color:var(--text);font-weight:600}
+.col-log{flex:1.15;min-width:0}
+.col-res{flex:1;min-width:0}
+
+/* 日志 */
+.log{
+  flex:1;overflow-y:auto;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Consolas,"Cascadia Mono",monospace;
+  font-size:12px;line-height:1.7;color:#b7c0cc;white-space:pre-wrap;word-break:break-all;
+}
+.log .t{color:#5f6a78}
+.log .ok{color:var(--ok)}
+.log .warn{color:#e0b96a}
+.log .err{color:var(--danger)}
+.log .dim{color:#7d8794}
+
+/* 结果列表 */
+.results{flex:1;overflow-y:auto;padding:8px}
+.results:empty::after{
+  content:"识别完成后，这里会列出生成的 SRT";display:block;text-align:center;
+  color:#5c6674;font-size:12px;padding:22px 0;
+}
+.res{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;
+  border:1px solid transparent;transition:.12s;
+}
+.res:hover{background:#1b1f25;border-color:#262c34}
+.res.active{background:#1c2128;border-color:#33404f}
+.res .meta{flex:1;min-width:0}
+.res .nm{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .sub2{font-size:11.5px;color:var(--muted);margin-top:1px}
+.res .cnt{font-size:15px;font-weight:650;color:var(--accent);font-variant-numeric:tabular-nums}
+.res .cnt small{font-size:10.5px;color:var(--muted);font-weight:400;margin-left:2px}
+/* 本次自动断句参数：一行小字，鼠标停住看 title 里的逐条依据（不弹层、不加依赖） */
+.auto-tag{
+  display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:10.5px;color:#8fb3c9;background:#182430;border:1px solid #263a4a;
+  border-radius:5px;padding:1px 6px;margin-top:3px;cursor:help;vertical-align:top;
+}
+.auto-tag.manual{color:#c9b48a;background:#2a2519;border-color:#3f3520}
+
+/* 结果卡片头部的「生成结果 / 历史」切换：轻量分段控件，不重做布局 */
+.tabs{display:flex;gap:2px;background:#12151a;border:1px solid var(--line);border-radius:7px;padding:2px}
+.tab{
+  border:none;background:transparent;color:var(--muted);cursor:pointer;
+  font-size:12px;padding:3px 10px;border-radius:5px;transition:.12s;line-height:1.4;
+}
+.tab:hover{color:var(--text)}
+.tab.on{background:#2a2f38;color:var(--accent);font-weight:600}
+
+/* 历史列表：行样式复用 .res，只多一个时间/失效提示 */
+.hist:empty::after{
+  content:"还没有历史记录，成功识别一次就会留在这里";display:block;text-align:center;
+  color:#5c6674;font-size:12px;padding:22px 0;
+}
+.hist .res .sub2{margin-top:2px}
+.gone{color:#c98a5f}      /* 失效标记用暖橙色：是提示，不是报错 */
+.res.dead .nm{color:#8a929d}
+.res.dead .cnt{color:#6d7581}
+.pv-tip{color:var(--muted);font-size:12px;padding:16px 4px;text-align:center;line-height:1.6}
+
+/* 字幕预览 */
+.preview{
+  border-top:1px solid var(--line);max-height:34vh;overflow-y:auto;padding:8px 12px;
+  font-size:12px;display:none;
+}
+.preview.on{display:block}
+/* 有预览时：结果列表压缩到上半部分，预览占满剩余空间 */
+.col-res.has-preview .results{flex:0 1 auto;max-height:40%}
+.col-res.has-preview .preview{flex:1 1 auto;max-height:none}
+.preview .cue{display:flex;gap:10px;padding:3px 0;border-bottom:1px dashed #232932}
+.preview .cue:last-child{border-bottom:none}
+.preview .tm{color:var(--blue);font-family:ui-monospace,Consolas,monospace;font-size:11px;flex:0 0 84px;padding-top:1px}
+.preview .tx{flex:1;color:#cfd6df}
+
+.empty-tip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#4d5763;font-size:12.5px;pointer-events:none}
+
+/* 矮屏（1366×768 / 1280×800 这类）收紧间距，保证底部提示不被挤出屏幕 */
+@media (max-height: 900px){
+  .panel{padding:13px 14px 14px}
+  .brand{margin-bottom:2px}
+  .sub{margin-bottom:12px}
+  .group{padding:11px 12px 12px;margin-bottom:11px}
+  .group > h2{margin-bottom:9px}
+  .row{margin-bottom:8px}
+  .hint{display:none}
+  .filelist{max-height:126px;margin-top:8px}
+  .dropzone{padding:18px 16px}
+  .panel-foot{padding-top:10px;font-size:11px}
+  .status{margin-top:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ================= 左：控制栏 ================= -->
+  <aside class="panel">
+    <div class="brand">
+      <span class="logo"><i></i><i></i><i></i><i></i></span>
+      <h1>字幕工厂</h1>
+    </div>
+    <p class="sub">faster-whisper · 本地 CPU 识别 · 剪映可用</p>
+
+    <section class="group">
+      <h2>输入</h2>
+      <div class="btn-row">
+        <button class="btn" id="btnPick">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          选文件
+        </button>
+        <button class="btn" id="btnPickDir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h6l2 2h8v10H4z"/><path d="M12 11v4M10 13h4"/></svg>
+          选文件夹
+        </button>
+      </div>
+      <div class="row" style="margin-top:10px;margin-bottom:0">
+        <div class="ctrl"><input type="text" id="pathInput" placeholder="也可粘贴文件/文件夹路径，回车添加" /></div>
+      </div>
+      <div class="filelist" id="fileList"></div>
+      <p class="hint">大文件建议用 <b>选文件</b>（原地处理，不复制）；拖拽适合小文件。</p>
+    </section>
+
+    <section class="group">
+      <h2>识别参数</h2>
+      <div class="row">
+        <label>模型</label>
+        <div class="ctrl">
+          <select id="model">
+            <option value="large-v3-turbo" selected>large-v3-turbo（推荐）</option>
+            <option value="large-v3">large-v3（更准更慢）</option>
+            <option value="medium">medium（更快）</option>
+            <option value="small">small（最快）</option>
+          </select>
+        </div>
+      </div>
+      <label class="chk auto-chk"><input type="checkbox" id="autoSeg" checked /> 断句参数 <b>自动</b> <small>（按音频推导）</small></label>
+      <div class="row">
+        <label>单条字数</label>
+        <div class="ctrl"><input type="number" id="maxChars" value="20" min="8" max="60" step="1" disabled /></div>
+      </div>
+      <div class="row">
+        <label>断句静音</label>
+        <div class="ctrl"><input type="number" id="gap" value="0.7" min="0.2" max="3" step="0.1" disabled /></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="vad" checked /> 静音检测 <small>（推荐开）</small></label>
+      <label class="chk"><input type="checkbox" id="txt" /> 同时输出 txt 文本</label>
+      <label class="chk"><input type="checkbox" id="overwrite" checked /> 覆盖已有同名 srt</label>
+      <div class="row" style="margin-top:8px">
+        <div class="ctrl" style="flex:1"><input type="text" id="outDir" placeholder="输出目录（留空 = 与源文件同目录）" /></div>
+        <button class="btn sm" id="btnPickOutDir" type="button">选择文件夹</button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>字幕纠错 <small style="font-weight:400;color:var(--dim)">（豆包 AI，可选）</small></h2>
+      <label class="chk"><input type="checkbox" id="polish" checked /> 生成后自动纠错 <small>（去句末标点、句中逗号顿号保留、改同音错字）</small></label>
+      <label class="chk"><input type="checkbox" id="useRef" checked /> 按原版文稿二次校对 <small>（以原稿为准 · 只留一份）</small></label>
+      <div class="row" style="margin-top:8px">
+        <div class="ctrl"><input type="text" id="refPath" placeholder="原版文稿或文件夹（留空 = 自动在输出目录里找）" /></div>
+      </div>
+      <div class="btn-row" style="margin-top:6px">
+        <button class="btn sm" id="btnPickRef" type="button">选择文稿</button>
+        <button class="btn sm" id="btnPickRefDir" type="button">选择文件夹</button>
+      </div>
+      <p class="hint" id="refHint">原稿放进输出文件夹即可自动识别（.txt / .md / .docx）：会按内容比对，只挑和这段音频对得上的那份。</p>
+      <div class="row" style="margin-top:8px">
+        <div class="ctrl"><input type="password" id="arkKey" placeholder="豆包 API Key（粘一次即可，本地保存）" autocomplete="off" /></div>
+      </div>
+      <div class="btn-row" style="margin-top:6px">
+        <button class="btn sm" id="btnSaveKey">保存 Key</button>
+        <button class="btn sm" id="btnClearCache">清除缓存</button>
+      </div>
+      <p class="hint" id="keyHint">未配置 Key 时，自动纠错会跳过，原字幕照常可用。</p>
+    </section>
+
+    <div class="btn-row">
+      <button class="btn primary block" id="btnStart">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        开始生成字幕
+      </button>
+    </div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn danger block" id="btnStop" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        停止
+      </button>
+    </div>
+
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div class="status" id="status">就绪，选择文件后开始。</div>
+
+    <footer class="panel-foot">
+      <b>剪映导入</b>：<span class="k">文本 → 智能字幕 → 导入字幕</span><br />
+      选生成的 .srt 即按时间戳自动对齐，无需手动拖。<br />
+      <b>输出位置</b>：在上面的「输出目录」里选文件夹，留空则与源文件同目录；只生成一份 .srt（识别后自动纠错，有原稿时再按原稿校对，不再另存纠错副本）。
+    </footer>
+  </aside>
+
+  <!-- ================= 右：工作区 ================= -->
+  <main class="stage">
+    <div class="stage-head">
+      <h3>识别工作区</h3>
+      <div class="badges">
+        <span class="badge" id="badgeDevice">CPU · int8</span>
+        <span class="badge" id="badgeState">待机</span>
+      </div>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+      </svg>
+      <div class="big">把 mp3 / mp4 拖到这里</div>
+      <div class="small">或点击「选文件」直接原地处理 · 也支持 wav、m4a、mkv、mov、flac</div>
+    </div>
+
+    <div class="nowrap-row">
+      <section class="card col-log">
+        <header><span>实时日志</span><b id="logFile">—</b></header>
+        <div class="log" id="log"></div>
+      </section>
+      <section class="card col-res">
+        <header>
+          <div class="tabs">
+            <button class="tab on" id="tabResults">生成结果</button>
+            <button class="tab" id="tabHistory">历史</button>
+          </div>
+          <span id="resSummary" style="color:#7d8794"></span>
+        </header>
+        <div class="results" id="results"></div>
+        <div class="results hist" id="historyList" style="display:none"></div>
+        <div class="preview" id="preview"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const fileListEl = $("fileList"), logEl = $("log"), resultsEl = $("results"),
+        previewEl = $("preview"), statusEl = $("status"), barEl = $("bar"),
+        barFill = $("barFill"), badgeState = $("badgeState"), logFileEl = $("logFile"),
+        historyListEl = $("historyList"), tabResultsEl = $("tabResults"),
+        tabHistoryEl = $("tabHistory"), resCard = resultsEl.closest(".card");
+
+  let files = [];          // [{path, name}]
+  let busy = false;
+  let es = null;
+  let results = [];        // 结果行数据
+  let currentJob = null;
+  let history = [];        // 历史行数据（服务端 jobs.json 里的 history，按下发顺序，新在前）
+  let tab = "results";     // 当前右侧列表页：results | history
+
+  // ---------------------------------------------------------------- 工具函数 --
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const baseName = (p) => p.replace(/\\/g, "/").split("/").pop();
+  const mmss = (sec) => {
+    const s = Math.max(0, Math.round(sec));
+    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  };
+  const ts = (sec) => {
+    const t = Math.max(0, sec);
+    const m = Math.floor(t / 60), s = Math.floor(t % 60), ms = Math.round((t - Math.floor(t)) * 1000);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(3, "0").slice(0, 3)}`;
+  };
+  // 取所在目录（"打开文件夹"按钮用），只做字符串处理，不判断存在性
+  const dirName = (p) => {
+    const s = String(p || "").replace(/\\/g, "/");
+    const i = s.lastIndexOf("/");
+    return i > 0 ? s.slice(0, i) : "";
+  };
+  const openFolder = (p) => {
+    if (!p) return;
+    fetch("/api/open", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: p }),
+    }).catch(() => {});
+  };
+  // 服务端记录 → 结果行（restore 用）：cues 留空，点开时再按需从 /api/srt 拉
+  const toResultRow = (x) => ({
+    name: x.name || baseName(x.path || x.srt || ""),
+    srt: x.srt || "",
+    folder: x.srt ? dirName(x.srt) : dirName(x.path),
+    count: x.count || 0,
+    duration: x.duration || 0,
+    elapsed: x.elapsed || 0,
+    skipped: !!x.skipped,
+    auto: x.auto || null,        // 本次自动断句参数（老记录没有就是 null，卡片上不显示标签）
+    missing: x.srt_exists === false,
+    cues: null,
+  });
+
+  function setStatus(text, kind) {
+    statusEl.textContent = text;
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+  function setState(text, cls) {
+    badgeState.textContent = text;
+    badgeState.className = "badge" + (cls ? " " + cls : "");
+  }
+  function addLog(text, cls) {
+    const line = document.createElement("div");
+    if (cls) line.className = cls;
+    line.textContent = text;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+    // 日志别无限增长
+    while (logEl.childElementCount > 800) logEl.removeChild(logEl.firstChild);
+  }
+  function setProgress(pct) {
+    barEl.style.display = "block";
+    barFill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  }
+  function resetProgress() {
+    barEl.style.display = "none";
+    barFill.style.width = "0%";
+  }
+
+  function syncButtons() {
+    $("btnStart").disabled = busy || files.length === 0;
+    $("btnStop").disabled = !busy;
+    $("btnPick").disabled = busy;
+    $("btnPickDir").disabled = busy;
+  }
+
+  // ---------------------------------------------------------------- 文件列表 --
+  function renderFiles() {
+    fileListEl.innerHTML = files.map((f, i) => `
+      <div class="fileitem" title="${esc(f.path)}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>
+        </svg>
+        <span class="nm">${esc(f.name)}</span>
+        <button class="x" data-i="${i}" title="移除">×</button>
+      </div>`).join("");
+    syncButtons();
+  }
+  function addFiles(paths) {
+    let added = 0;
+    (paths || []).forEach((p) => {
+      if (!p) return;
+      if (files.some((f) => f.path.toLowerCase() === p.toLowerCase())) return;
+      files.push({ path: p, name: baseName(p) });
+      added++;
+    });
+    renderFiles();
+    if (added) setStatus(`已添加 ${added} 个文件，共 ${files.length} 个待处理。`);
+    return added;
+  }
+
+  fileListEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".x");
+    if (!btn || busy) return;
+    files.splice(Number(btn.dataset.i), 1);
+    renderFiles();
+    if (!files.length) setStatus("已清空，选择文件后开始。");
+  });
+
+  // ---------------------------------------------------------------- 选择文件 --
+  async function pick(kind) {
+    try {
+      setStatus("正在打开选择框…");
+      const r = await fetch("/api/pick", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind }),
+      }).then((x) => x.json());
+      if (r.error) { setStatus(r.error, "err"); return; }
+      if (r.files && r.files.length) addFiles(r.files);
+      else setStatus("没有选择文件。");
+    } catch (err) {
+      setStatus("选择失败：" + err.message, "err");
+    }
+  }
+  $("btnPick").onclick = () => pick("files");
+  $("btnPickDir").onclick = () => pick("dir");
+
+  $("btnPickOutDir").onclick = async () => {
+    try {
+      setStatus("正在打开文件夹选择框…");
+      const r = await fetch("/api/pick_outdir", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+      }).then((x) => x.json());
+      if (r.error) { setStatus(r.error, "err"); return; }
+      if (r.dir) { $("outDir").value = r.dir; setStatus(`输出目录已设为：${r.dir}`); }
+      else setStatus("没有选择文件夹，保持原输出位置。");
+    } catch (err) {
+      setStatus("选择失败：" + err.message, "err");
+    }
+  };
+
+  $("btnPickRef").onclick = async () => {
+    try {
+      setStatus("正在打开文稿选择框…");
+      const r = await fetch("/api/pick_ref", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "file" }),
+      }).then((x) => x.json());
+      if (r.error) { setStatus(r.error, "err"); return; }
+      if (r.file) { $("refPath").value = r.file; setStatus(`原稿已设为：${r.file}`); }
+      else setStatus("没有选择文稿，保持原设置。");
+    } catch (err) {
+      setStatus("选择失败：" + err.message, "err");
+    }
+  };
+
+  $("btnPickRefDir").onclick = async () => {
+    try {
+      setStatus("正在打开文件夹选择框…");
+      const r = await fetch("/api/pick_ref", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "dir" }),
+      }).then((x) => x.json());
+      if (r.error) { setStatus(r.error, "err"); return; }
+      if (r.dir) {
+        $("refPath").value = r.dir;
+        if (r.ref) setStatus(`原稿文件夹已设为：${r.dir}（找到 ${baseName(r.ref)}）`);
+        else setStatus(`原稿文件夹已设为：${r.dir}；这个文件夹里没找到 .txt / .md / .docx，识别后不会按原稿校对。`);
+      } else setStatus("没有选择文件夹，保持原设置。");
+    } catch (err) {
+      setStatus("选择失败：" + err.message, "err");
+    }
+  };
+
+  $("pathInput").addEventListener("keydown", async (e) => {
+    if (e.key !== "Enter") return;
+    const v = e.target.value.trim();
+    if (!v) return;
+    e.target.value = "";
+    try {
+      const r = await fetch("/api/add_paths", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paths: [v] }),
+      }).then((x) => x.json());
+      if (!r.files || !r.files.length) { setStatus("路径无效或里面没有音视频文件。", "err"); return; }
+      addFiles(r.files);
+    } catch (err) { setStatus("添加失败：" + err.message, "err"); }
+  });
+
+  // ---------------------------------------------------------------- 拖拽上传 --
+  const dz = $("dropzone");
+  ["dragenter", "dragover"].forEach((ev) =>
+    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach((ev) =>
+    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
+
+  dz.addEventListener("drop", async (e) => {
+    if (busy) { setStatus("识别中，先等这一轮跑完。", "err"); return; }
+    const dropped = [...(e.dataTransfer.files || [])];
+    if (!dropped.length) return;
+    for (let i = 0; i < dropped.length; i++) {
+      const f = dropped[i];
+      setStatus(`上传中 ${i + 1}/${dropped.length}：${f.name}`);
+      const fd = new FormData();
+      try {
+        const r = await fetch("/api/upload?name=" + encodeURIComponent(f.name), {
+          method: "POST", body: await f.arrayBuffer(),
+        }).then((x) => x.json());
+        if (r.ok && r.path) addFiles([r.path]);
+      } catch (err) {
+        setStatus("上传失败：" + err.message, "err");
+      }
+    }
+    setStatus(`已添加 ${files.length} 个文件，可以开始生成。`);
+  });
+  dz.addEventListener("click", () => { if (!busy) pick("files"); });
+
+  // ---------------------------------------------------------- 自动断句参数开关 --
+  // 勾上 = 两个数字框只是"参考值"，实际发 "auto"，由核心按音频语速/停顿推导；
+  // 取消 = 框里可编辑，按填的数字发（老版本面板的行为，原样保留）。
+  const AUTO_KEY = "wzs.autoSeg";
+  function syncAutoSeg() {
+    const on = $("autoSeg").checked;
+    $("maxChars").disabled = on;
+    $("gap").disabled = on;
+    if (!on) {                                   // 手动档别留空框：空了就填回默认值
+      if ("" === $("maxChars").value) $("maxChars").value = "20";
+      if ("" === $("gap").value) $("gap").value = "0.7";
+    }
+  }
+  function initAutoSeg() {
+    let saved = null;
+    try { saved = localStorage.getItem(AUTO_KEY); } catch { /* 无痕模式会抛，按默认开 */ }
+    $("autoSeg").checked = saved === null ? true : saved === "1";
+    syncAutoSeg();
+    $("autoSeg").addEventListener("change", () => {
+      syncAutoSeg();
+      try { localStorage.setItem(AUTO_KEY, $("autoSeg").checked ? "1" : "0"); } catch {}
+    });
+  }
+
+  // 输出目录 / 原稿路径：读回上次填的值，改一次存一次（粘一次就不必每轮重选）
+  function initPaths() {
+    const pairs = [
+      { el: $("outDir"), key: "wzsr.outDir" },
+      { el: $("refPath"), key: "wzsr.refPath" },
+    ];
+    pairs.forEach(({ el, key }) => {
+      let saved = null;
+      try { saved = localStorage.getItem(key); } catch { /* 无痕模式会抛，忽略即可 */ }
+      if (saved) el.value = saved;
+      el.addEventListener("input", () => {
+        try { localStorage.setItem(key, el.value); } catch {}
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- 开始 / 停止 --
+  function collectOptions() {
+    const auto = $("autoSeg").checked;
+    return {
+      files: files.map((f) => f.path),
+      model: $("model").value,
+      // "auto" 是字符串，后端 _auto_param 原样透传给核心；数字则当手动指定
+      max_chars: auto ? "auto" : (Number($("maxChars").value) || 20),
+      gap: auto ? "auto" : (Number($("gap").value) || 0.7),
+      vad: $("vad").checked,
+      txt: $("txt").checked,
+      overwrite: $("overwrite").checked,
+      polish: $("polish").checked,
+      use_ref: $("useRef").checked,
+      ref_path: ($("refPath").value || "").trim(),
+      out_dir: ($("outDir").value || "").trim(),
+    };
+  }
+
+  function setBusy(v) {
+    busy = v;
+    syncButtons();
+    if (v) setState("识别中", "warn");
+    else if (badgeState.textContent === "识别中") setState("待机", "");
+  }
+
+  async function start() {
+    if (!files.length) { setStatus("先选择要识别的文件。", "err"); return; }
+    if (busy) return;
+    logEl.innerHTML = "";
+    results = []; resultsEl.innerHTML = "";
+    clearPreview();
+    setBusy(true);
+    setProgress(0);
+    setStatus("正在启动任务…");
+
+    try {
+      const r = await fetch("/api/start", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(collectOptions()),
+      }).then((x) => x.json());
+      if (!r.ok) { setStatus(r.error || "启动失败", "err"); setBusy(false); return; }
+      currentJob = r.job;
+      listen(r.job);
+    } catch (err) {
+      setStatus("启动失败：" + err.message, "err");
+      setBusy(false);
+    }
+  }
+
+  function listen(jobId) {
+    if (es) es.close();
+    es = new EventSource("/api/stream?job=" + encodeURIComponent(jobId));
+    es.onmessage = (e) => {
+      let ev;
+      try { ev = JSON.parse(e.data); } catch { return; }
+      handleEvent(ev);
+    };
+    es.onerror = () => {
+      if (es) es.close();
+      es = null;
+      if (busy) { setBusy(false); setStatus("与本地服务的连接中断（服务被关了？）", "err"); }
+    };
+  }
+
+  function handleEvent(ev) {
+    switch (ev.type) {
+      case "hello":
+        addLog("已连接本地识别服务。", "dim");
+        break;
+      case "phase":
+        addLog(`» ${ev.text}…`, "warn");
+        break;
+      case "model_ready":
+        addLog(`模型 ${ev.text} 就绪`, "dim");
+        break;
+      case "log":
+        {
+          const t = String(ev.text || "");
+          let cls = "";
+          if (/\[完成\]|就绪/.test(t)) cls = "ok";
+          else if (/\[警告\]|\[取消\]|跳过/.test(t)) cls = "warn";
+          else if (/\[错误\]|\[失败\]/.test(t)) cls = "err";
+          addLog(t.replace(/^\n+/, ""), cls);
+        }
+        break;
+      case "progress":
+        setProgress(ev.pct);
+        logFileEl.textContent = `${ev.file} · ${ev.pct}%`;
+        break;
+      case "file_start":
+        setStatus(`识别中（${ev.index + 1}/${ev.total}）：${ev.name}`);
+        logFileEl.textContent = ev.name;
+        break;
+      case "file_done":
+        results.push(ev);
+        renderResults();
+        if (ev.cues && ev.cues.length) showPreview(ev);
+        setProgress(100);
+        logFileEl.textContent = `${ev.name} · 完成`;
+        break;
+      // 收尾把最终字幕原地覆盖了：清掉缓存里的旧正文，让预览按新文件重读一次
+      case "file_refresh":
+        {
+          const row = results.find((x, i) => (ev.index >= 0 ? i === ev.index : x.name === ev.name));
+          if (!row) break;
+          row.cues = [];
+          row.count = ev.count || row.count;
+          row.srt = ev.srt || row.srt;
+          if (row.active) showPreview(row);
+        }
+        break;
+      case "polish_start":
+        addLog(`» 正在纠错 ${ev.name}…`, "warn");
+        logFileEl.textContent = `${ev.name} · 纠错中`;
+        break;
+      case "polish_done":
+        addLog(`[完成] ${ev.name} 纠错完成：${ev.applied} 处修正，花费 ${ev.cost}，已写回这一份 srt`, "ok");
+        logFileEl.textContent = `${ev.name} · 纠错完成（单份）`;
+        break;
+      case "polish_error":
+        addLog(`[纠错] ${ev.name} 失败：${ev.text}`, "err");
+        break;
+      case "polish_skip":
+        addLog(`[纠错] 跳过 ${ev.name}：${ev.reason}`, "warn");
+        break;
+      case "ref_start":
+        addLog(`» 正在按原稿校对 ${ev.name}（${ev.cues} 条 / ${ev.chunks} 段）…`, "warn");
+        logFileEl.textContent = `${ev.name} · 按原稿校对中`;
+        break;
+      case "ref_done":
+        addLog(`[完成] ${ev.name} 原稿校对：改字 ${ev.applied} 处、整行重写 ${ev.lines} 行，花费 ${ev.cost}`, "ok");
+        logFileEl.textContent = `${ev.name} · 校对完成`;
+        break;
+      case "ref_skip":
+        addLog(`[原稿] 跳过 ${ev.name}：${ev.reason}`, "warn");
+        break;
+      case "ref_error":
+        addLog(`[原稿] ${ev.name} 校对失败：${ev.text}`, "err");
+        break;
+      case "done":
+        setProgress(100);
+        logFileEl.textContent = "全部完成";
+        if (ev.cancelled) setStatus("已停止。", "err");
+        else setStatus(`全部完成：${ev.files} 个文件，共 ${ev.total_cues} 条字幕。`, "ok");
+        setState(ev.cancelled ? "已停止" : "完成", ev.cancelled ? "" : "ok");
+        if (tab === "history") loadHistory();     // 新记录已进 jobs.json，历史页跟着刷新
+        break;
+      case "error":
+        addLog("[错误] " + ev.text, "err");
+        setStatus("出错：" + ev.text, "err");
+        break;
+      case "end":
+        setBusy(false);
+        if (es) { es.close(); es = null; }
+        break;
+      case "ping":
+        break;
+    }
+  }
+
+  $("btnStart").onclick = start;
+  $("btnStop").onclick = async () => {
+    setStatus("正在停止…");
+    try { await fetch("/api/cancel", { method: "POST" }); } catch {}
+  };
+
+  // ---------------------------------------------------------------- 结果渲染 --
+  // 自动断句参数有两种形态：实时 file_done 给完整 {applied,auto[],params{...,source{}}}，
+  // 落盘的 restore/history 给精简 {brief,gap,max_chars,...}。这里压成同一份给卡片用。
+  function autoMeta(a) {
+    if (!a || typeof a !== "object") return null;
+    const p = a.params || a;
+    if (!p || (!p.brief && p.max_chars == null)) return null;
+    return {
+      brief: p.brief || "",
+      gap: p.gap,
+      maxChars: p.max_chars,
+      applied: a.applied !== false,
+      source: p.source && typeof p.source === "object" ? p.source : null,
+    };
+  }
+  // 卡片上那一行小字 + 悬浮依据（title 里的 \n 换行用 &#10;，比 <br> 省事且不破坏结构）
+  function autoTag(a) {
+    const m = autoMeta(a);
+    if (!m) return "";
+    const bits = [m.applied ? "自动" : "手动"];
+    if (m.maxChars != null) bits.push(`${m.maxChars} 字/条`);
+    if (m.gap != null) bits.push(`${Number(m.gap).toFixed(2)}s 断句`);
+    const detail = m.source
+      ? Object.keys(m.source).map((k) => `${k}：${m.source[k]}`).join("\n")
+      : "";
+    // 先 esc 再把真换行变成 &#10;：顺序反了 esc 会把 & 再转义一遍，title 里就会露出 "&#10;"
+    const tip = esc([m.brief, detail].filter(Boolean).join("\n\n")).replace(/\n/g, "&#10;");
+    return `<div class="sub2"><span class="auto-tag${m.applied ? "" : " manual"}" title="${tip}">${esc(bits.join(" · "))}</span></div>`;
+  }
+
+  function renderResults() {
+    if (tab === "results") $("resSummary").textContent = results.length ? `${results.length} 个文件` : "";
+    resultsEl.innerHTML = results.map((r, i) => {
+      const miss = r.missing ? ' · <span class="gone">字幕文件已不在</span>' : "";
+      return `
+      <div class="res ${r.active ? "active" : ""} ${r.missing ? "dead" : ""}" data-i="${i}">
+        <div class="meta">
+          <div class="nm" title="${esc(r.srt || r.name)}">${esc(r.name)}</div>
+          <div class="sub2">${r.skipped ? "已跳过（无可识别语音或已存在）" : `时长 ${mmss(r.duration)} · 耗时 ${r.elapsed}s`}${miss}</div>
+          ${autoTag(r.auto)}
+        </div>
+        <div class="cnt">${r.count}<small>条</small></div>
+        <button class="btn sm" data-open="${esc(r.folder || "")}" title="打开所在文件夹">打开</button>
+      </div>`;
+    }).join("");
+  }
+
+  resultsEl.addEventListener("click", (e) => {
+    const openBtn = e.target.closest("[data-open]");
+    if (openBtn) { openFolder(openBtn.dataset.open); return; }
+    const row = e.target.closest(".res");
+    if (!row) return;
+    const r = results[Number(row.dataset.i)];
+    if (r) showPreview(r, "results");
+  });
+
+  // ---------------------------------------------------------------- 历史回看 --
+  function renderHistory() {
+    if (tab === "history") $("resSummary").textContent = history.length ? `${history.length} 条` : "";
+    historyListEl.innerHTML = history.map((h, i) => {
+      const dead = h.srt_exists === false;       // 服务端按当下状态算的，不是存下来的
+      const meta = [h.ended_at || "", `时长 ${mmss(h.duration)}`, `耗时 ${h.elapsed}s`].filter(Boolean).join(" · ");
+      const warn = dead
+        ? `<div class="sub2 gone">字幕文件已不在（被移动或删除）</div>`
+        : (h.audio_exists === false ? `<div class="sub2 gone">原音频已不在，字幕仍可查看</div>` : "");
+      return `
+      <div class="res ${h.active ? "active" : ""} ${dead ? "dead" : ""}" data-hi="${i}">
+        <div class="meta">
+          <div class="nm" title="${esc(h.srt || h.path || "")}">${esc(h.name)}</div>
+          <div class="sub2">${esc(meta)}</div>
+          ${autoTag(h.auto)}
+          ${warn}
+        </div>
+        <div class="cnt">${h.count}<small>条</small></div>
+        <button class="btn sm" data-open="${esc(h.srt ? dirName(h.srt) : dirName(h.path))}" title="打开所在文件夹"${dead ? " disabled" : ""}>打开</button>
+      </div>`;
+    }).join("");
+  }
+
+  historyListEl.addEventListener("click", (e) => {
+    const openBtn = e.target.closest("[data-open]");
+    if (openBtn) { openFolder(openBtn.dataset.open); return; }
+    const row = e.target.closest(".res");
+    if (!row) return;
+    const h = history[Number(row.dataset.hi)];
+    if (h) showPreview(h, "history");
+  });
+
+  async function loadHistory() {
+    try {
+      const r = await fetch("/api/history").then((x) => x.json());
+      history = (r && r.items) || [];
+      renderHistory();
+    } catch (err) {
+      setStatus("历史读取失败：" + err.message, "err");
+    }
+  }
+
+  function switchTab(name) {
+    tab = name;
+    tabResultsEl.classList.toggle("on", name === "results");
+    tabHistoryEl.classList.toggle("on", name === "history");
+    resultsEl.style.display = name === "results" ? "" : "none";
+    historyListEl.style.display = name === "history" ? "" : "none";
+    clearPreview();
+    if (name === "history") loadHistory();     // 每次切过去都重新拉，保证失效标记是最新的
+    else renderResults();
+  }
+  tabResultsEl.onclick = () => switchTab("results");
+  tabHistoryEl.onclick = () => switchTab("history");
+
+  function clearPreview() {
+    previewEl.className = "preview";
+    previewEl.innerHTML = "";
+    if (resCard) resCard.classList.remove("has-preview");
+  }
+
+  // 字幕正文按需加载：live 结果自带 cues，恢复/历史项只存 SRT 路径，点开时才读
+  async function ensureCues(r) {
+    if (r.cues && r.cues.length) return r.cues;
+    if (!r.srt) { r.loadError = "这一条没有生成 SRT 文件。"; return []; }
+    try {
+      const j = await fetch("/api/srt?path=" + encodeURIComponent(r.srt)).then((x) => x.json());
+      if (j && j.ok && j.cues) {
+        r.cues = j.cues;
+        r.loadError = "";
+        r.missing = false;
+        return r.cues;
+      }
+      r.missing = !!(j && j.missing);
+      r.loadError = (j && j.error) || "字幕读取失败";
+    } catch (err) {
+      r.loadError = "字幕读取失败：" + err.message;
+    }
+    return [];
+  }
+
+  async function showPreview(r, scope) {
+    const list = scope === "history" ? history : results;
+    list.forEach((x) => (x.active = false));
+    r.active = true;
+    if (scope === "history") renderHistory(); else renderResults();
+
+    const cues = await ensureCues(r);
+    if (!cues.length) {
+      previewEl.className = "preview on";
+      if (resCard) resCard.classList.add("has-preview");
+      previewEl.innerHTML = `<div class="pv-tip">${esc(r.loadError || (r.skipped ? "这个文件没有可识别的语音，没有字幕。" : "没有字幕内容。"))}</div>`;
+      return;
+    }
+    previewEl.className = "preview on";
+    if (resCard) resCard.classList.add("has-preview");
+    previewEl.innerHTML = cues.map((c) => `
+      <div class="cue"><span class="tm">${ts(c.s)}</span><span class="tx">${esc(c.t)}</span></div>`).join("");
+    previewEl.scrollTop = 0;
+  }
+
+  // ---------------------------------------------------------------- 初始化 --
+  // 刷新页面 / 重启服务后，把上次任务的文件列表与结果取回来（jobs.json → /api/state.restore）
+  async function restoreLast() {
+    let s;
+    try {
+      s = await fetch("/api/state").then((r) => r.json());
+    } catch (err) {
+      addLog("读取本地状态失败：" + err.message, "err");
+      return;
+    }
+    $("badgeDevice").textContent = `${s.device} · int8 · ${s.threads} 线程`;
+    const rs = s.restore || {};
+    if (!rs.files || !rs.files.length) return;
+
+    addFiles(rs.files);                         // 左栏文件列表也一起恢复
+    results = (rs.results || []).map(toResultRow);
+    renderResults();
+    const cues = results.reduce((a, r) => a + (r.count || 0), 0);
+    const when = rs.ended_at || rs.started_at || "";
+    const dead = rs.status === "running" ? "（上次任务未跑完）" : "";
+    addLog(`已恢复上次任务${dead}：${rs.files.length} 个文件、${cues} 条字幕${when ? "，时间 " + when : ""}。`, "dim");
+    if (results.length) {
+      setStatus(`已恢复上次任务：${rs.files.length} 个文件、${cues} 条字幕，点结果行可回看字幕。`, "ok");
+      setState("已恢复", "ok");
+    } else {
+      setStatus(`已恢复上次的文件列表（${rs.files.length} 个），还没识别结果。`);
+    }
+  }
+
+  // ---------------------------------------------------------------- 纠错 Key --
+  async function loadKeyState() {
+    try {
+      const r = await fetch("/api/key_state").then((x) => x.json());
+      const hint = $("keyHint");
+      if (r.available) {
+        hint.textContent = `已配置 Key（${r.masked}）· 模型 ${r.model}`;
+        hint.style.color = "var(--ok)";
+      } else {
+        hint.textContent = "未配置豆包 API Key，自动纠错会跳过，原字幕照常可用。";
+        hint.style.color = "";
+      }
+    } catch (err) {
+      // 静默：key_state 失败不影响主流程
+    }
+  }
+
+  $("btnSaveKey").onclick = async () => {
+    const key = $("arkKey").value.trim();
+    if (!key) { setStatus("先粘贴豆包 API Key 再保存。", "err"); return; }
+    try {
+      const r = await fetch("/api/set_key", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key }),
+      }).then((x) => x.json());
+      if (r.ok) {
+        $("arkKey").value = "";
+        $("keyHint").textContent = `已保存 Key（${r.masked}）· 模型 ${r.model}`;
+        $("keyHint").style.color = "var(--ok)";
+        setStatus("API Key 已保存。", "ok");
+      } else {
+        setStatus("保存失败：" + (r.error || "未知错误"), "err");
+      }
+    } catch (err) {
+      setStatus("保存失败：" + err.message, "err");
+    }
+  };
+
+  $("btnClearCache").onclick = async () => {
+    try {
+      const r = await fetch("/api/clear_cache", { method: "POST" }).then((x) => x.json());
+      if (r.ok) {
+        setStatus(`缓存已清除（${r.files} 个文件 / ${(r.bytes / 1024).toFixed(1)} KB）。`, "ok");
+      } else {
+        setStatus("清除缓存失败：" + (r.error || "未知错误"), "err");
+      }
+    } catch (err) {
+      setStatus("清除缓存失败：" + err.message, "err");
+    }
+  };
+
+  initAutoSeg();          // 读回上次的「自动/手动」选择，再让数字框跟着置灰
+  initPaths();            // 读回上次的输出目录 / 原稿路径
+  syncButtons();
+  restoreLast();
+  loadKeyState();
+  addLog("面板就绪。选择或拖入文件后点「开始生成字幕」。", "dim");
+})();
+</script>
+</body>
+</html>
