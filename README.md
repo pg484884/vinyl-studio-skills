@@ -29,7 +29,7 @@
 ## 🚀 快速安装（任意 AI Agent 工具）
 
 ```bash
-git clone https://github.com/vinyl-studio-skills/vinyl-studio-skills.git
+git clone https://github.com/pg484884/vinyl-studio-skills.git
 # 将需要的 skills/<name> 文件夹复制到你的 Agent Skills 目录即可（如 ~/.agents/skills/ 或 .claude/skills/）
 ```
 
