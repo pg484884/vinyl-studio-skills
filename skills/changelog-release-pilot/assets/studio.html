@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Changelog Release Pilot · 双语发版日志工坊</title>
+<style>
+  :root { --bg:#0b0b0f; --panel:#15161e; --border:#262837; --text:#f3f4f8; --muted:#959bb0; --mint:#34d399; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI","PingFang SC",sans-serif; background:radial-gradient(circle at 80% 0%,#0f2922 0%,#0b0b0f 65%); color:var(--text); padding:26px; }
+  .wrap { max-width:1040px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
+  textarea,input { width:100%; background:#0e0f15; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font-family:Consolas,monospace; font-size:12.5px; }
+  textarea { min-height:290px; resize:vertical; }
+  .row { display:flex; gap:10px; margin-bottom:10px; }
+  button { background:var(--mint); color:#0b1110; border:none; border-radius:8px; padding:9px 14px; font-weight:700; cursor:pointer; }
+  pre { background:#0e0f15; border:1px solid var(--border); border-radius:8px; padding:12px; min-height:290px; white-space:pre-wrap; font-size:12.5px; color:#d8fff0; margin:0; }
+  @media (max-width:860px){ .grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Git 提交自动生成双语发版日志工作台</h1>
+  <div class="sub">黑胶效率工坊 · 粘贴 git log --oneline 秒出中英双语 Release Notes 与宣发短文案</div>
+  <div class="grid">
+    <div class="card">
+      <div class="row">
+        <input id="proj" value="Vinyl Studio" placeholder="项目名" />
+        <input id="ver" value="v1.4.0" placeholder="版本号" />
+      </div>
+      <textarea id="logs">a1b2c3d feat(audio): 新增 EBU R128 响度双遍校准引擎
+d4e5f6g feat(mcp): 接入 stdio JSON-RPC 2.0 工具协议
+h7i8j9k perf: 纯标准库采样提速 3.2 倍
+m1n2o3p fix: 修复 Windows 中文路径导出异常
+q4r5s6t docs: 补充三分钟上手示例</textarea>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;">
+        <span id="badge" style="color:var(--mint);font-weight:700;font-size:13px;">SemVer: MINOR</span>
+        <button id="copyBtn">复制 Markdown 发版日志</button>
+      </div>
+      <pre id="out"></pre>
+    </div>
+  </div>
+</div>
+<script>
+const MAP = [
+  ['breaking', '⚠️ 破坏性变更 / Breaking Changes'],
+  ['feat', '✨ 新增功能 / New Features'],
+  ['perf', '⚡ 性能优化 / Performance'],
+  ['fix', '🐛 问题修复 / Bug Fixes'],
+  ['refactor', '♻️ 代码重构 / Refactor'],
+  ['docs', '📝 文档与示例 / Documentation'],
+  ['chore', '🔧 工程与杂项 / Chores']
+];
+const proj = document.getElementById('proj'), ver = document.getElementById('ver'), logs = document.getElementById('logs'), out = document.getElementById('out'), badge = document.getElementById('badge');
+
+function render() {
+  const groups = Object.fromEntries(MAP.map(([k]) => [k, []]));
+  let bump = 'PATCH';
+  for (const raw of logs.value.split(/\r?\n/)) {
+    const ln = raw.trim(); if (!ln) continue;
+    const m = ln.match(/^(?:([0-9a-f]{6,40})\s+)?([a-zA-Z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/);
+    if (m) {
+      const [, sha='', t, scope='', bang='', msg] = m;
+      const type = t.toLowerCase();
+      if (bang || ln.includes('BREAKING CHANGE')) { bump = 'MAJOR'; groups.breaking.push({sha, scope, msg}); }
+      else if (groups[type]) { if (type === 'feat' && bump === 'PATCH') bump = 'MINOR'; groups[type].push({sha, scope, msg}); }
+      else groups.chore.push({sha, scope: scope || type, msg});
+    } else {
+      groups.chore.push({sha:'', scope:'', msg: ln});
+    }
+  }
+  badge.textContent = '建议升级策略: ' + bump;
+  const dt = new Date().toISOString().slice(0, 10);
+  const res = [`# ${proj.value || 'Project'} ${ver.value || 'v1.0.0'} Release Notes (${dt})`, ''];
+  const hl = [];
+  for (const [k, label] of MAP) {
+    if (!groups[k].length) continue;
+    res.push(`## ${label}`);
+    for (const it of groups[k]) {
+      res.push(`- ${it.scope ? '**' + it.scope + '**: ' : ''}${it.msg}${it.sha ? ' (`' + it.sha + '`)' : ''}`);
+      if ((k === 'feat' || k === 'perf' || k === 'fix') && hl.length < 3) hl.push(it.msg);
+    }
+    res.push('');
+  }
+  const summary = hl.join('；') || '体验优化与问题修复';
+  res.push('---', `**中文宣发**：🚀 ${proj.value} ${ver.value} 正式发布！重点更新：${summary}。`, `**EN Launch**：🚀 ${proj.value} ${ver.value} is live! Highlights: ${summary}.`);
+  out.textContent = res.join('\n');
+}
+[proj, ver, logs].forEach(el => el.addEventListener('input', render));
+document.getElementById('copyBtn').onclick = () => navigator.clipboard?.writeText(out.textContent);
+render();
+</script>
+</body>
+</html>

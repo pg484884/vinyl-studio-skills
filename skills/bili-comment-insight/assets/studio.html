@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Bili Comment Insight · 评论痛点选题挖掘工坊</title>
+<style>
+  :root { --bg:#0b0b0f; --panel:#15161e; --border:#262837; --text:#f3f4f8; --muted:#959bb0; --pink:#f472b6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI","PingFang SC",sans-serif; background:radial-gradient(circle at 20% 0%,#261322 0%,#0b0b0f 65%); color:var(--text); padding:26px; }
+  .wrap { max-width:1040px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .grid { display:grid; grid-template-columns:.95fr 1.05fr; gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
+  textarea { width:100%; min-height:270px; background:#0e0f15; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:13px; }
+  .row { display:flex; gap:10px; margin-bottom:10px; align-items:center; flex-wrap:wrap; }
+  button { background:var(--pink); color:#111; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; }
+  .bars { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+  .bar { background:#0e0f15; border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center; }
+  .bar .n { font-size:18px; font-weight:700; color:var(--pink); }
+  .bar .t { font-size:11px; color:var(--muted); }
+  .topic { background:#0e0f15; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .topic b { color:#fbcfe8; font-size:13.5px; display:block; margin-bottom:4px; }
+  .topic span { color:var(--muted); font-size:12px; }
+  @media (max-width:860px){ .grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>评论区用户痛点聚类与选题挖掘工作台</h1>
+  <div class="sub">黑胶效率工坊 · 支持粘贴或导入评论，100% 本地四维分桶与下期选题提炼</div>
+  <div class="grid">
+    <div class="card">
+      <div class="row">
+        <input type="file" id="csvFile" accept=".txt,.csv,.json" />
+        <button id="runBtn">提炼下期选题</button>
+      </div>
+      <textarea id="raw">[128赞] 请问口播底噪嗡嗡响怎么在剪映之外彻底去掉？
+[84赞] 每次导出的字幕都有一堆呃那个，手动删太慢了
+[63赞] 催更！能不能出一期 B站 -14 LUFS 响度标准化教程？
+[42赞] 之前方法太复杂报错了，求离线一键傻瓜脚本和源码
+[21赞] 太实用了已三连收藏，Mac 用户支持吗？</textarea>
+    </div>
+    <div class="card">
+      <div class="bars" id="bars"></div>
+      <div id="topics"></div>
+    </div>
+  </div>
+</div>
+<script>
+const RULES = [
+  ['催更需求', ['求','下一期','催更','能不能','出一期','源码','怎么买','脚本']],
+  ['吐槽痛点', ['报错','失败','太贵','卡顿','杂音','底噪','慢','复杂','踩坑']],
+  ['求助提问', ['怎么','如何','请问','为什么','支持吗','？','?']],
+  ['夸赞高光', ['实用','收藏','三连','干货','丝滑','太强']]
+];
+const rawEl = document.getElementById('raw'), barsEl = document.getElementById('bars'), topicsEl = document.getElementById('topics');
+
+function analyze() {
+  const counts = { '催更需求':0, '吐槽痛点':0, '求助提问':0, '夸赞高光':0 };
+  const kwScore = new Map(), kwSample = new Map();
+  for (const r of rawEl.value.split(/\r?\n/)) {
+    const ln = r.trim(); if (!ln) continue;
+    let likes = 1, txt = ln;
+    const m = ln.match(/^\[(\d+)\s*赞?\]\s*(.+)$/);
+    if (m) { likes = Number(m[1]); txt = m[2]; }
+    let intent = '其他';
+    for (const [k, ws] of RULES) { if (ws.some(w => txt.includes(w))) { intent = k; break; } }
+    if (counts[intent] !== undefined) counts[intent]++;
+    const w = 1 + Math.log1p(likes);
+    const toks = txt.match(/[\u4e00-\u9fff]{2,5}|[A-Za-z0-9_-]{2,}/g) || [];
+    for (const t of new Set(toks)) {
+      if (['请问','这个','那个','怎么','为什么','能不能'].includes(t)) continue;
+      kwScore.set(t, (kwScore.get(t) || 0) + w);
+      if (!kwSample.has(t)) kwSample.set(t, txt.slice(0, 60));
+    }
+  }
+  barsEl.innerHTML = Object.entries(counts).map(([k,v]) => `<div class="bar"><div class="n">${v}</div><div class="t">${k}</div></div>`).join('');
+  const sorted = [...kwScore.entries()].sort((a,b) => b[1]-a[1]).slice(0, 6);
+  topicsEl.innerHTML = sorted.map(([kw, sc], i) => `<div class="topic"><b>${i+1}. 评论区热问：彻底搞定「${kw}」离线实战（热度 ${sc.toFixed(1)}）</b><span>原话参考：${kwSample.get(kw)}</span></div>`).join('');
+}
+document.getElementById('runBtn').onclick = analyze;
+document.getElementById('csvFile').onchange = async e => {
+  const f = e.target.files[0]; if (f) { rawEl.value = await f.text(); analyze(); }
+};
+analyze();
+</script>
+</body>
+</html>
