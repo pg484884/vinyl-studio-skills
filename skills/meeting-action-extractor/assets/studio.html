@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" /><title>Meeting Action Extractor</title>
+<style>
+  body{margin:0;font-family:"Segoe UI","PingFang SC",sans-serif;background:#0b0b0f;color:#f3f4f8;padding:24px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1040px;margin:12px auto;}
+  textarea,pre{width:100%;min-height:260px;background:#15161e;border:1px solid #262837;border-radius:10px;padding:12px;color:#e9d5ff;box-sizing:border-box;font-size:13px;}
+</style></head><body><div style="max-width:1040px;margin:0 auto;">
+  <h2>会议纪要行动项与排期提取工作台</h2>
+  <div class="grid">
+    <textarea id="src">- 最终敲定采用离线零上传方案作为主打卖点
+- 请 @张三 本周五前完成全平台封面压测与提交
+- 风险：旧版接口文档尚未同步，需要 @李四 明天补齐</textarea>
+    <pre id="out"></pre>
+  </div>
+</div><script>
+const src = document.getElementById('src'), out = document.getElementById('out');
+function run(){
+  const dec = [], act = [], risk = [];
+  for(const raw of src.value.split(/\r?\n/)){
+    const s = raw.trim().replace(/^[-*•]\s*/,''); if(!s) continue;
+    if(/风险|阻塞|待确认/.test(s)) risk.push(s);
+    if(/敲定|决定|同意|结论/.test(s)) dec.push(s);
+    if(/完成|提交|补齐|@|周五|明天|今天/.test(s)) act.push(s);
+  }
+  out.textContent = `【核心决议】\n${dec.join('\n')||'无'}\n\n【行动项】\n${act.join('\n')||'无'}\n\n【风险提示】\n${risk.join('\n')||'无'}`;
+}
+src.oninput = run; run();
+</script></body></html>

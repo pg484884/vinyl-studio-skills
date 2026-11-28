@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" /><title>Markdown WeChat Styler</title>
+<style>
+  body{margin:0;font-family:"Segoe UI","PingFang SC",sans-serif;background:#0b0b0f;color:#f3f4f8;padding:24px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1040px;margin:14px auto;}
+  textarea,#preview{min-height:320px;background:#15161e;border:1px solid #262837;border-radius:12px;padding:14px;color:#f3f4f8;}
+  button{background:#f59e0b;color:#111;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;}
+</style></head><body><div style="max-width:1040px;margin:0 auto;">
+  <h2>Markdown 转公众号暗黑排版工坊</h2>
+  <button id="copy">复制带样式富文本 HTML</button>
+  <div class="grid">
+    <textarea id="md"># 黑胶效率工坊发版实录
+## 为什么离线工具更吃香
+> 数据不离开本地，才是独立开发者的底气。
+- 支持 **一键复制** 进公众号编辑器
+- 支持 `MCP stdio` 协议</textarea>
+    <div id="preview"></div>
+  </div>
+</div><script>
+const md = document.getElementById('md'), pv = document.getElementById('preview');
+function render(){
+  const html = md.value.split(/\r?\n/).map(s => {
+    s = s.trim(); if(!s) return '';
+    const fmt = x => x.replace(/\*\*([^*]+)\*\*/g,'<strong style="color:#f59e0b;">$1</strong>').replace(/`([^`]+)`/g,'<code style="background:#1c1f2b;padding:2px 6px;border-radius:4px;">$1</code>');
+    if(s.startsWith('# ')) return `<h1 style="color:#f59e0b;border-bottom:2px solid #f59e0b;padding-bottom:6px;">${fmt(s.slice(2))}</h1>`;
+    if(s.startsWith('## ')) return `<h2 style="color:#f59e0b;border-left:4px solid #f59e0b;padding-left:8px;">${fmt(s.slice(3))}</h2>`;
+    if(s.startsWith('> ')) return `<blockquote style="background:#1a1c26;border-left:4px solid #f59e0b;padding:8px 12px;margin:8px 0;">${fmt(s.slice(2))}</blockquote>`;
+    if(s.startsWith('- ')) return `<p style="margin:4px 0;">• ${fmt(s.slice(2))}</p>`;
+    return `<p>${fmt(s)}</p>`;
+  }).join('');
+  pv.innerHTML = `<section style="background:#111218;color:#eceef4;padding:18px;border-radius:10px;">${html}</section>`;
+}
+md.oninput = render;
+document.getElementById('copy').onclick = () => navigator.clipboard?.writeText(pv.innerHTML);
+render();
+</script></body></html>

@@ -1,6 +1,6 @@
-# 黑胶效率工坊 · Vinyl Studio Agent Skills (14-in-1 Collection)
+# 黑胶效率工坊 · Vinyl Studio Agent Skills (21-in-1 Collection)
 
-14 个开箱即用、**100% 本地离线优先（Zero-Upload / Local-First）** 的 AI Agent Skills 集合（Batch 4 全新接入 **MCP stdio JSON-RPC 2.0 协议**），覆盖**音视频剪辑自动化、音频降噪响度校准、粤语/华语歌词分析视频制作、评论区选题挖掘与 AI 编程发版/安全体检**。
+21 个开箱即用、**100% 本地离线优先（Zero-Upload / Local-First）** 的 AI Agent Skills 集合（Batch 4 & Batch 5 共 10 款原生接入 **MCP stdio JSON-RPC 2.0 协议**），覆盖**音视频剪辑自动化、音频降噪响度校准、粤语/华语歌词分析视频制作、评论区选题挖掘、自媒体封面校验、SQL/Prompt/环境变量/JSON 工程提效与代码安全体检**。
 兼容 **Claude Code / Cursor / Codex / Antigravity / OpenClaw** 等主流 Agent Skill 与 MCP 规范。
 
 > 🛒 **官方一键买断货架（限时特惠 ¥1.9 – ¥9.9）**：[支付宝 SkillPay · 黑胶效率工坊](https://skillpay.alipay.com/public/vinyl-studio)
@@ -8,7 +8,7 @@
 
 ---
 
-## 📦 全部 14 款 Skill 目录
+## 📦 全部 21 款 Skill 目录
 
 | # | Skill ID | 核心功能 | 适用场景 | 货架参考价 |
 | :---: | :--- | :--- | :--- | :---: |
@@ -26,6 +26,13 @@
 | 12 | [`audio-loudness-master`](skills/audio-loudness-master/SKILL.md) | 口播音频降噪与 EBU R128 双遍响度校准（支持 MCP stdio） | B站(-14)/抖音(-13)/播客(-16) 母带 | ¥6.9 |
 | 13 | [`changelog-release-pilot`](skills/changelog-release-pilot/SKILL.md) | Git 提交自动分组、SemVer 升版与中英双语发版日志（支持 MCP stdio） | 开源维护、独立开发者周更发版 | ¥3.9 |
 | 14 | [`bili-comment-insight`](skills/bili-comment-insight/SKILL.md) | 评论区四维意图聚类、点赞加权痛点与 Top-10 选题挖掘（支持 MCP stdio） | B站/抖音/小红书运营选题 | ¥4.9 |
+| 15 | [`env-config-doctor`](skills/env-config-doctor/SKILL.md) | 源码环境变量与 `.env` 双向体检 + 脱敏 `.env.example` 生成（支持 MCP stdio） | 项目交接、开源发布前体检 | ¥2.9 |
+| 16 | [`markdown-wechat-styler`](skills/markdown-wechat-styler/SKILL.md) | Markdown 一键转公众号兼容内联 CSS HTML（黑胶/纸感/科技蓝，支持 MCP stdio） | 公众号、知乎、掘金发文 | ¥3.9 |
+| 17 | [`json-schema-forge`](skills/json-schema-forge/SKILL.md) | JSON 样本秒级推导 TS interface / JSON Schema / dataclass / Pydantic（支持 MCP stdio） | 前后端联调、接口建模 | ¥2.9 |
+| 18 | [`prompt-bench-diff`](skills/prompt-bench-diff/SKILL.md) | System Prompt A/B 对比评分、模糊词预警与 Token 压测（支持 MCP stdio） | Agent 提示词调优降本 | ¥4.9 |
+| 19 | [`image-batch-compressor`](skills/image-batch-compressor/SKILL.md) | 零 Pillow 解析图头尺寸 + 4 平台比例体检 + FFmpeg 批裁剪（支持 MCP stdio） | 多平台封面分发质检 | ¥3.9 |
+| 20 | [`sql-query-explainer`](skills/sql-query-explainer/SKILL.md) | 静态 SQL 7 大慢查询反模式排查与复合 `CREATE INDEX` 推荐（支持 MCP stdio） | 后端慢 SQL 评审优化 | ¥5.9 |
+| 21 | [`meeting-action-extractor`](skills/meeting-action-extractor/SKILL.md) | 会议纪要决议/行动项/风险三拆 + CSV 排期与 Mermaid 流程图（支持 MCP stdio） | 周会推进、项目排期整理 | ¥4.9 |
 
 ---
 

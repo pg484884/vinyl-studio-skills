@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" /><title>Prompt Bench Diff</title>
+<style>
+  body{margin:0;font-family:"Segoe UI","PingFang SC",sans-serif;background:#0b0b0f;color:#f3f4f8;padding:24px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1040px;margin:12px auto;}
+  textarea{width:100%;min-height:220px;background:#15161e;border:1px solid #262837;border-radius:10px;padding:12px;color:#fde68a;box-sizing:border-box;font-size:13px;}
+  .kpi{max-width:1040px;margin:10px auto;background:#15161e;border:1px solid #262837;border-radius:10px;padding:12px;color:#fcd34d;font-weight:700;}
+</style></head><body><div style="max-width:1040px;margin:0 auto;">
+  <h2>AI 提示词 A/B 对比与精简压测工作台</h2>
+  <div class="kpi" id="res"></div>
+  <div class="grid">
+    <textarea id="pa">请尽量帮我合理总结一下文章，最好清晰一点等等。</textarea>
+    <textarea id="pb">你是技术编辑。必须只输出 3 条 JSON 要点；若原文为空则返回 error。</textarea>
+  </div>
+</div><script>
+const pa = document.getElementById('pa'), pb = document.getElementById('pb'), res = document.getElementById('res');
+const score = t => {
+  let s = 20;
+  if(/你是|作为|You are/.test(t)) s += 20;
+  if(/JSON|格式|字段|表格/.test(t)) s += 20;
+  if(/必须|严禁|只|MUST|NEVER/.test(t)) s += 20;
+  if(/如果|为空|报错|error/.test(t)) s += 20;
+  const weak = (t.match(/尽量|适当|合理|最好|等等/g)||[]).length;
+  return {s: Math.max(0, s - weak * 5), tok: Math.round(t.length * 0.9)};
+};
+function run(){ const a = score(pa.value), b = score(pb.value); res.textContent = `A 得分: ${a.s} (~${a.tok} tokens)  |  B 得分: ${b.s} (~${b.tok} tokens)  |  胜出: ${b.s >= a.s ? 'Prompt B' : 'Prompt A'}`; }
+pa.oninput = run; pb.oninput = run; run();
+</script></body></html>

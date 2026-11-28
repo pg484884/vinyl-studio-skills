@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" /><title>Env Config Doctor</title>
+<style>
+  body{margin:0;font-family:"Segoe UI","PingFang SC",sans-serif;background:#0b0b0f;color:#f3f4f8;padding:24px;}
+  .wrap{max-width:980px;margin:0 auto;} .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  textarea,pre{width:100%;min-height:260px;background:#15161e;color:#d9f99d;border:1px solid #262837;border-radius:10px;padding:12px;box-sizing:border-box;font-family:Consolas,monospace;font-size:12.5px;}
+  button{background:#a3e635;color:#111;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;margin-bottom:10px;}
+</style></head><body><div class="wrap">
+  <h2>项目环境变量体检与脱敏模板工坊</h2>
+  <button id="run">生成脱敏 .env.example</button>
+  <div class="grid">
+    <textarea id="inEnv">OPENAI_API_KEY=sk-demo-secret-123456
+DATABASE_URL=postgres://user:pass@localhost/app
+APP_PORT=8080</textarea>
+    <pre id="out"></pre>
+  </div>
+</div><script>
+function run(){
+  const lines = document.getElementById('inEnv').value.split(/\r?\n/);
+  const out = ['# Sanitized .env.example'];
+  for(const raw of lines){
+    const s = raw.trim(); if(!s || s.startsWith('#') || !s.includes('=')) continue;
+    const [k, ...rest] = s.split('='); const key = k.trim();
+    out.push(/(KEY|SECRET|TOKEN|PASS|AUTH|DATABASE)/i.test(key) ? `${key}=<YOUR_${key}>` : `${key}=${rest.join('=')}`);
+  }
+  document.getElementById('out').textContent = out.join('\n');
+}
+document.getElementById('run').onclick = run; document.getElementById('inEnv').oninput = run; run();
+</script></body></html>

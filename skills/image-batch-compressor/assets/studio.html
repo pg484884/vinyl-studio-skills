@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" /><title>Image Batch Compressor</title>
+<style>
+  body{margin:0;font-family:"Segoe UI","PingFang SC",sans-serif;background:#0b0b0f;color:#f3f4f8;padding:24px;}
+  .wrap{max-width:920px;margin:0 auto;background:#15161e;border:1px solid #262837;border-radius:14px;padding:18px;}
+  select,input,pre{background:#0e0f15;color:#f3f4f8;border:1px solid #262837;border-radius:8px;padding:8px 10px;}
+  pre{white-space:pre-wrap;color:#ddd6fe;font-size:12.5px;}
+</style></head><body><div class="wrap">
+  <h2>多平台封面尺寸体检与本地无损瘦身工作台</h2>
+  <input type="file" id="files" multiple accept="image/*" />
+  <select id="plat"><option value="1920x1080">B站 16:9 (1920x1080)</option><option value="1080x1440" selected>小红书 3:4 (1080x1440)</option><option value="1080x1920">抖音 9:16 (1080x1920)</option></select>
+  <pre id="out">选择本地图片即可离线检验真实分辨率、比例误差并生成 FFmpeg 裁剪压缩命令。</pre>
+</div><script>
+document.getElementById('files').onchange = e => {
+  const [tw, th] = document.getElementById('plat').value.split('x').map(Number);
+  const tr = tw / th; const lines = [];
+  for(const f of e.target.files){
+    const img = new Image(); const url = URL.createObjectURL(f);
+    img.onload = () => {
+      const ok = Math.abs((img.width/img.height) - tr) < 0.08;
+      lines.push(`${f.name} -> ${img.width}x${img.height} (${(f.size/1024).toFixed(0)} KB) | 比例${ok ? '✅合规' : '⚠️需裁剪'}\nffmpeg -y -i "${f.name}" -vf "scale=${tw}:${th}:force_original_aspect_ratio=increase,crop=${tw}:${th}" "${f.name.replace(/\.[^.]+$/,'')}_${tw}x${th}.jpg"`);
+      document.getElementById('out').textContent = lines.join('\n\n');
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+};
+</script></body></html>

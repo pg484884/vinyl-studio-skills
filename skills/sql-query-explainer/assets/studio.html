@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" /><title>SQL Query Explainer</title>
+<style>
+  body{margin:0;font-family:"Segoe UI","PingFang SC",sans-serif;background:#0b0b0f;color:#f3f4f8;padding:24px;}
+  .wrap{max-width:960px;margin:0 auto;} textarea,pre{width:100%;background:#15161e;border:1px solid #262837;border-radius:10px;padding:12px;color:#fecaca;box-sizing:border-box;font-family:Consolas,monospace;font-size:13px;}
+  textarea{min-height:140px;margin-bottom:12px;} pre{min-height:200px;color:#bbf7d0;white-space:pre-wrap;}
+</style></head><body><div class="wrap">
+  <h2>SQL 慢查询体检与索引推荐工作台</h2>
+  <textarea id="sql">SELECT * FROM orders WHERE YEAR(created_at) = 2026 AND user_id = 1001 AND title LIKE '%VIP' ORDER BY id DESC</textarea>
+  <pre id="out"></pre>
+</div><script>
+const sqlEl = document.getElementById('sql'), out = document.getElementById('out');
+function run(){
+  const s = sqlEl.value, u = s.toUpperCase(), issues = [];
+  if(/\bSELECT\s+\*/.test(u)) issues.push('⚠️ 使用 SELECT * 易回表');
+  if(/\bLIKE\s+['"]%/.test(u)) issues.push('🔴 LIKE 前置通配符 % 会导致全表扫描');
+  if(/\b(YEAR|MONTH|DATE|LOWER|UPPER)\s*\(/.test(u)) issues.push('🔴 WHERE 列包裹函数导致索引失效');
+  if(!/\bLIMIT\b/.test(u)) issues.push('🟡 建议补充 LIMIT 分页');
+  const m = s.match(/\bFROM\s+`?([A-Za-z0-9_]+)`?/i); const t = m ? m[1] : 'tbl';
+  const eq = [...s.matchAll(/([A-Za-z0-9_]+)\s*=/g)].map(x=>x[1]).slice(0,2);
+  const idx = eq.length ? `CREATE INDEX idx_${t}_${eq.join('_')} ON ${t} (${eq.join(', ')});` : '-- 无可推导等值索引列';
+  out.textContent = (issues.length ? issues.join('\n') : '✅ 未见明显索引反模式') + '\n\n推荐索引:\n' + idx;
+}
+sqlEl.oninput = run; run();
+</script></body></html>

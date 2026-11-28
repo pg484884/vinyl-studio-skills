@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" /><title>JSON Schema Forge</title>
+<style>
+  body{margin:0;font-family:"Segoe UI","PingFang SC",sans-serif;background:#0b0b0f;color:#f3f4f8;padding:24px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1040px;margin:12px auto;}
+  textarea,pre{width:100%;min-height:280px;background:#15161e;border:1px solid #262837;border-radius:10px;padding:12px;color:#bae6fd;box-sizing:border-box;font-family:Consolas,monospace;font-size:12.5px;}
+  button{background:#38bdf8;color:#0b111a;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;}
+</style></head><body><div style="max-width:1040px;margin:0 auto;">
+  <h2>JSON 样本一键生成 TS & Schema 工作台</h2>
+  <button id="copy">复制 TypeScript Interface</button>
+  <div class="grid">
+    <textarea id="src">{"orderId": "ORD-001", "price": 9.9, "paid": true, "tags": ["skill", "mcp"]}</textarea>
+    <pre id="out"></pre>
+  </div>
+</div><script>
+const src = document.getElementById('src'), out = document.getElementById('out');
+function run(){
+  try{
+    const obj = JSON.parse(src.value);
+    const lines = ['export interface ApiPayload {'];
+    for(const [k,v] of Object.entries(obj)){
+      const t = Array.isArray(v) ? (v.length ? typeof v[0] + '[]' : 'unknown[]') : (v === null ? 'unknown | null' : typeof v);
+      lines.push(`  ${k}: ${t};`);
+    }
+    lines.push('}');
+    out.textContent = lines.join('\n');
+  }catch(e){ out.textContent = 'JSON 解析错误: ' + e.message; }
+}
+src.oninput = run; document.getElementById('copy').onclick = () => navigator.clipboard?.writeText(out.textContent); run();
+</script></body></html>
